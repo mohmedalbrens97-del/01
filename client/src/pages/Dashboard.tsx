@@ -1,27 +1,30 @@
-import { Link } from 'react-router-dom';
-import { authClient, useSession } from '@/lib/auth-client';
-import { Button } from '@/components/ui/button';
+import { useSession } from '@/lib/auth-client';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 export default function Dashboard() {
   const { data } = useSession();
-  const isAdmin = data?.user.role === 'admin';
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">HR Portal</h1>
-      <p className="text-sm text-muted-foreground">
-        Signed in as {data?.user.email}
-      </p>
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
 
-      {isAdmin && (
-        <Button asChild variant="outline">
-          <Link to="/admin/create-user">Create user</Link>
-        </Button>
-      )}
-
-      <Button variant="outline" onClick={() => authClient.signOut()}>
-        Sign out
-      </Button>
-    </main>
+      <Card className="max-w-md">
+        <CardHeader>
+          <CardTitle>
+            Welcome back{data?.user.name ? `, ${data.user.name}` : ''}
+          </CardTitle>
+          <CardDescription>You are signed in to the HR Portal.</CardDescription>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          <p>Role: {data?.user.role ?? 'employee'}</p>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

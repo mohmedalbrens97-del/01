@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { RequireRole } from '@/routes/RequireRole';
+import { AppLayout } from '@/routes/AppLayout';
 import Login from '@/pages/Login';
 import Dashboard from '@/pages/Dashboard';
 import ChangePassword from '@/pages/ChangePassword';
@@ -12,11 +13,16 @@ export default function App() {
       <Route path="/login" element={<Login />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Dashboard />} />
+        {/* Force-change interstitial: standalone card, outside the app shell. */}
         <Route path="/change-password" element={<ChangePassword />} />
 
-        <Route element={<RequireRole role="admin" />}>
-          <Route path="/admin/create-user" element={<CreateUser />} />
+        {/* Authenticated app pages share the standard layout. */}
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Dashboard />} />
+
+          <Route element={<RequireRole role="admin" />}>
+            <Route path="/admin/create-user" element={<CreateUser />} />
+          </Route>
         </Route>
       </Route>
 

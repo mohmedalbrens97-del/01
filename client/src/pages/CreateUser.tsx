@@ -2,17 +2,10 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 if (!apiUrl)
@@ -102,16 +95,17 @@ export default function CreateUser() {
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Create user</CardTitle>
-          <CardDescription>
-            Add an account. The new hire gets a temporary password and must
-            change it on first login.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Create user</h1>
+        <p className="text-sm text-muted-foreground">
+          Add an account. The new hire gets a temporary password and must change
+          it on first login.
+        </p>
+      </div>
+
+      <Card className="max-w-md">
+        <CardContent className="space-y-4 pt-6">
           {created && (
             <div className="space-y-1 rounded-md border border-input bg-muted/40 p-3 text-sm">
               <p className="font-medium">Account created for {created.email}</p>
@@ -178,16 +172,8 @@ export default function CreateUser() {
               {isSubmitting ? 'Creating…' : 'Create user'}
             </Button>
           </form>
-
-          <Button
-            asChild
-            variant="link"
-            className="h-auto w-full p-0 text-xs text-muted-foreground"
-          >
-            <Link to="/">Back to dashboard</Link>
-          </Button>
         </CardContent>
       </Card>
-    </main>
+    </div>
   );
 }

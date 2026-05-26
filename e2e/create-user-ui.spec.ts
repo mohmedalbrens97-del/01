@@ -62,7 +62,7 @@ test.describe('Admin Create-User page', () => {
     await page.goto('/admin/create-user');
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole('heading', { name: 'HR Portal' }),
+      page.getByRole('heading', { name: 'Dashboard' }),
     ).toBeVisible();
   });
 });

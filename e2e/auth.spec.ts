@@ -50,8 +50,8 @@ test.describe('Authentication', () => {
     await page.getByRole('button', { name: /sign in/i }).click();
 
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'HR Portal' })).toBeVisible();
-    await expect(page.getByText(`Signed in as ${ADMIN_EMAIL}`)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByText(ADMIN_EMAIL)).toBeVisible();
 
     await page.getByRole('button', { name: /sign out/i }).click();
     await expect(page).toHaveURL(/\/login$/);

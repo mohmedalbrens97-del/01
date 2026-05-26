@@ -67,7 +67,7 @@ test.describe.serial('Force change password', () => {
     // Flag cleared → lands on the dashboard.
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole('heading', { name: 'HR Portal' }),
+      page.getByRole('heading', { name: 'Dashboard' }),
     ).toBeVisible();
 
     // New password persists and the force-change flag stays off: sign out, then
@@ -78,7 +78,7 @@ test.describe.serial('Force change password', () => {
     await signIn(page, user.email, NEW_PASSWORD);
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByRole('heading', { name: 'HR Portal' }),
+      page.getByRole('heading', { name: 'Dashboard' }),
     ).toBeVisible();
   });
 });
