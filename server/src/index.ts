@@ -4,12 +4,14 @@ import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './lib/auth.js';
 import { accountRouter } from './routes/account.js';
+import { adminRouter } from './routes/admin.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 
 const clientUrl = process.env.CLIENT_URL;
-if (!clientUrl) throw new Error('CLIENT_URL is not defined — add it to server/.env');
+if (!clientUrl)
+  throw new Error('CLIENT_URL is not defined — add it to server/.env');
 
 app.use(
   cors({
@@ -30,6 +32,7 @@ app.use(express.json());
 
 // Custom API routes (parsed JSON bodies, guarded by requireAuth per-route).
 app.use('/api/account', accountRouter);
+app.use('/api/admin', adminRouter);
 
 app.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);
