@@ -6,14 +6,21 @@ import { prisma } from './prisma.js';
 // Session-signing secret. Require it explicitly — passing `undefined` (via a
 // non-null assertion) would silently weaken session security.
 const secret = process.env.BETTER_AUTH_SECRET;
-if (!secret) throw new Error('BETTER_AUTH_SECRET is not defined — add it to server/.env');
+if (!secret)
+  throw new Error('BETTER_AUTH_SECRET is not defined — add it to server/.env');
 
 // Canonical public origin of the auth server (drives reset links, origin/CSRF
 // checks, cookie/route anchoring). Require it explicitly — a silent localhost
 // fallback would ship broken reset links and a wrong origin if this were ever
 // missing in production. Mirrors how index.ts requires CLIENT_URL.
 const baseURL = process.env.BETTER_AUTH_URL;
-if (!baseURL) throw new Error('BETTER_AUTH_URL is not defined — add it to server/.env');
+if (!baseURL)
+  throw new Error('BETTER_AUTH_URL is not defined — add it to server/.env');
+
+// Turn the rate limiter off under tests so runs aren't throttled: Vitest /
+// Supertest set NODE_ENV=test; e2e (Playwright) sets DISABLE_RATE_LIMIT.
+const rateLimitEnabled =
+  process.env.NODE_ENV !== 'test' && process.env.DISABLE_RATE_LIMIT !== 'true';
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
@@ -55,8 +62,27 @@ export const auth = betterAuth({
   },
 
   session: {
-    expiresIn: 60 * 60 * 24 * 7,  // 7 days
-    updateAge: 60 * 60 * 24,       // refresh cookie if older than 1 day
+    expiresIn: 60 * 60 * 24 * 7, // 7 days
+    updateAge: 60 * 60 * 24, // refresh cookie if older than 1 day
+  },
+
+  // Brute-force protection on login: cap sign-in attempts per client IP.
+  // Enabled in dev too (Better Auth disables it by default outside production),
+  // but off under tests — see `rateLimitEnabled` above. Better Auth counts
+  // every request to the path (it can't tell a failed login from a successful
+  // one), so this is 20 sign-in attempts per 15-minute window per IP.
+  // Counter lives in the database (rate_limits table) so the cap holds across
+  // multiple instances and survives restarts — in-memory storage would reset
+  // on every deploy and let each extra instance grant another full window.
+  rateLimit: {
+    enabled: rateLimitEnabled,
+    storage: 'database',
+    customRules: {
+      '/sign-in/email': {
+        window: 15 * 60, // 15 minutes, in seconds
+        max: 20,
+      },
+    },
   },
 });
 

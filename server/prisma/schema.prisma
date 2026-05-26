@@ -90,3 +90,15 @@ model Verification {
 
   @@map("verifications")
 }
+
+// Better Auth rate-limit counter (storage: 'database'). One row per limit key
+// (path + client IP). Shared + persistent so the login cap holds across
+// instances and survives restarts. Field shape is fixed by Better Auth.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int    @default(0)
+  lastRequest BigInt @default(0)
+
+  @@map("rate_limits")
+}

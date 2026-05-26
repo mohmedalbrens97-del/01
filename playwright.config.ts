@@ -25,6 +25,7 @@ export default defineConfig({
       url: 'http://localhost:3000/api/auth/ok',
       reuseExistingServer: true,
       timeout: 120_000,
+      env: { DISABLE_RATE_LIMIT: 'true' },
     },
     {
       command: 'npm run dev:client',
