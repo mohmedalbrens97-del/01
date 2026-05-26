@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
   const apiUrl = env.VITE_API_URL;
   if (!apiUrl) throw new Error('VITE_API_URL is not defined — add it to client/.env');
 
+  const port = Number(env.VITE_DEV_PORT) || 5173;
+
   return {
     plugins: [react()],
     resolve: {
@@ -15,7 +17,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: 5173,
+      port,
       proxy: {
         '/api': {
           target: apiUrl,
