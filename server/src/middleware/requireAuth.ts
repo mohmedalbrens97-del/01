@@ -12,8 +12,19 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       return;
     }
 
-    req.user = session.user;
-    req.session = session.session;
+    // Attach only what downstream handlers actually need — never the raw
+    // session token or other sensitive Better Auth fields.
+    req.user = {
+      id: session.user.id,
+      email: session.user.email,
+      name: session.user.name,
+      role: session.user.role ?? 'employee',
+      mustChangePassword: session.user.mustChangePassword ?? false,
+    };
+    req.session = {
+      id: session.session.id,
+      expiresAt: session.session.expiresAt,
+    };
 
     // Block every route except the change-password endpoint until password is changed
     if (

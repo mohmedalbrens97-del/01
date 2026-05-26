@@ -1,0 +1,11 @@
+{
+  // Build-only config: compiles src/ to dist/. Scripts (run via tsx) are
+  // intentionally excluded from the emitted output.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "./dist",
+    "rootDir": "./src"
+  },
+  "include": ["src"]
+}

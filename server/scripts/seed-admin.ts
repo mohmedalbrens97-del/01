@@ -2,26 +2,33 @@ import 'dotenv/config';
 import { auth } from '../src/lib/auth.js';
 import { prisma } from '../src/lib/prisma.js';
 
-const EMAIL = 'admin@example.com';
-const PASSWORD = 'Passw0rd!23';
-const NAME = 'HR Admin';
-
 async function main() {
-  const existing = await prisma.user.findUnique({ where: { email: EMAIL } });
+  const email = process.env.SEED_ADMIN_EMAIL;
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  const name = process.env.SEED_ADMIN_NAME ?? 'HR Admin';
+
+  // Fail loudly instead of silently seeding a hardcoded/weak admin credential.
+  if (!email || !password) {
+    throw new Error(
+      'SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set in server/.env before seeding.',
+    );
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    console.log(`User ${EMAIL} already exists (id=${existing.id}) — skipping.`);
+    console.log(`User ${email} already exists (id=${existing.id}) — skipping.`);
     return;
   }
 
   // Better Auth owns the password hashing format; reuse it so credential
   // login verifies correctly.
   const ctx = await auth.$context;
-  const hash = await ctx.password.hash(PASSWORD);
+  const hash = await ctx.password.hash(password);
 
   const user = await prisma.user.create({
     data: {
-      email: EMAIL,
-      name: NAME,
+      email,
+      name,
       role: 'admin',
       emailVerified: true,
       mustChangePassword: false,
@@ -37,12 +44,15 @@ async function main() {
     },
   });
 
-  console.log(`Created admin: ${EMAIL} / ${PASSWORD} (id=${user.id})`);
+  // Don't echo the password — it's owned by .env now, the operator already has it.
+  console.log(`Created admin: ${email} (id=${user.id})`);
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exitCode = 1;
-  })
-  .finally(() => prisma.$disconnect());
+try {
+  await main();
+} catch (e) {
+  console.error(e);
+  process.exitCode = 1;
+} finally {
+  await prisma.$disconnect();
+}

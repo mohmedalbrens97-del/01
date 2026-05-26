@@ -28,9 +28,6 @@ export default tseslint.config(
       '**/*.tsbuildinfo', // TS incremental build cache
       '**/vite.config.js', // stray compiled output of vite.config.ts
       '**/vite.config.d.ts',
-      // TODO(phase-1): wire server/scripts into a tsconfig so the
-      // security-sensitive seed script gets type-aware linting too.
-      'server/scripts/**',
     ],
   },
 

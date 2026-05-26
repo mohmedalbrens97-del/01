@@ -13,6 +13,15 @@ datasource db {
 //  plus HR-specific fields on User
 // ─────────────────────────────────────────────
 
+// The three HR Portal roles. Backed by a Postgres enum so the DB rejects
+// any value outside this set. Members must match the strings Better Auth's
+// admin plugin reads/writes (defaultRole 'employee', adminRoles ['admin']).
+enum Role {
+  admin
+  manager
+  employee
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String
@@ -22,9 +31,8 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  // Better Auth admin plugin — role as string for compatibility
-  // Valid values: "admin" | "manager" | "employee"
-  role          String    @default("employee")
+  // Better Auth admin plugin role — constrained to the Role enum
+  role          Role      @default(employee)
   banned        Boolean   @default(false)
   banReason     String?
   banExpires    DateTime?
