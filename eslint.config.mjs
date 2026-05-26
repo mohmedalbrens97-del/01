@@ -1,0 +1,116 @@
+// @ts-check
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
+import security from 'eslint-plugin-security';
+import prettier from 'eslint-config-prettier/flat';
+import globals from 'globals';
+
+/**
+ * Flat ESLint config for the HR Portal monorepo (npm workspaces).
+ * One config at the root; rule sets are scoped per workspace via `files`.
+ * Run from the repo root (`npm run lint`) to cover everything, or from
+ * inside a workspace (`npm run lint -w client`) — ESLint resolves this
+ * config by walking up the directory tree.
+ */
+export default tseslint.config(
+  // 1. Never lint build output, deps, generated or report artifacts.
+  {
+    ignores: [
+      '**/dist/**',
+      '**/build/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      '**/generated/**', // Prisma client output, etc.
+      '**/*.tsbuildinfo', // TS incremental build cache
+      '**/vite.config.js', // stray compiled output of vite.config.ts
+      '**/vite.config.d.ts',
+      // TODO(phase-1): wire server/scripts into a tsconfig so the
+      // security-sensitive seed script gets type-aware linting too.
+      'server/scripts/**',
+    ],
+  },
+
+  // 2. Baseline for all JS/TS across the repo, with TYPE-AWARE TS rules.
+  js.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+
+  // 2b. Type-aware wiring: `projectService` auto-resolves the nearest
+  //     tsconfig.json per file (client/tsconfig.json, server/tsconfig.json).
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+
+  // 2c. Plain JS / config files have no type information — disable the
+  //     type-checked rules for them so they don't require a tsconfig.
+  {
+    files: ['**/*.{js,mjs,cjs}'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+
+  // 3. Security lint (eslint-plugin-security) — whole repo.
+  security.configs.recommended,
+
+  // 4. Client: React + browser environment.
+  {
+    files: ['client/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+    plugins: {
+      'react-hooks': reactHooks,
+      'react-refresh': reactRefresh,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true },
+      ],
+      // React event handlers (onClick/onSubmit) and react-hook-form's
+      // handleSubmit legitimately pass promise-returning fns to JSX
+      // attributes; keep the check everywhere else (e.g. array callbacks).
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
+    },
+  },
+
+  // 4b. shadcn/ui components are vendored/generated and intentionally
+  //     co-export variant helpers with the component — exempt them.
+  {
+    files: ['client/src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+
+  // 5. Server: Node environment.
+  {
+    files: ['server/**/*.{ts,js}'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
+
+  // 6. Build / config files run under Node.
+  {
+    files: ['**/*.config.{js,mjs,cjs,ts}', 'eslint.config.mjs'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
+
+  // 7. MUST be last: turn off ESLint stylistic rules that conflict with
+  //    Prettier, so formatting is owned solely by Prettier.
+  prettier,
+);

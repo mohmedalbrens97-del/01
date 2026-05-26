@@ -1,0 +1,14 @@
+# Dependencies / build output
+node_modules
+dist
+build
+coverage
+playwright-report
+test-results
+
+# Generated
+**/generated
+*.tsbuildinfo
+
+# Lockfiles & data that Prettier shouldn't touch
+package-lock.json
