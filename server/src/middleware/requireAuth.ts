@@ -4,7 +4,7 @@ import { auth } from '../lib/auth.js';
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
     const session = await auth.api.getSession({
-      headers: req.headers as Record<string, string>,
+      headers: req.headers,
     });
 
     if (!session) {
