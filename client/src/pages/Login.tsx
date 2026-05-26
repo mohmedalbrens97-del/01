@@ -16,11 +16,38 @@ import {
 } from '@/components/ui/card';
 
 const loginSchema = z.object({
-  email: z.email('Enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+  // Trim first so accidental copy/paste or autofill whitespace doesn't trip the
+  // format check; cap length (RFC 5321 max) so an oversized string never reaches
+  // the server. `.pipe()` runs the format check on the already-trimmed value, and
+  // the trimmed value is what flows into signIn().
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Email is required')
+    .max(254, 'Email is too long')
+    .pipe(z.email('Enter a valid email address')),
+  // min(1) only — login must accept whatever the account's password is; strength
+  // rules belong on the change/reset forms, not here (raising it would leak the
+  // policy and could reject valid logins). max(128) matches Better Auth's own cap
+  // and bounds the payload. No .trim(): passwords may contain leading/trailing
+  // spaces by design.
+  password: z
+    .string()
+    .min(1, 'Password is required')
+    .max(128, 'Password is too long'),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
+
+// Better Auth's `X-Retry-After` is a count of seconds; render it as a rounded,
+// human-friendly wait. Rounds up so we never tell someone to retry too early.
+function formatWait(seconds: number): string {
+  if (seconds >= 60) {
+    const minutes = Math.ceil(seconds / 60);
+    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  }
+  return `${seconds} second${seconds === 1 ? '' : 's'}`;
+}
 
 export default function Login() {
   const navigate = useNavigate();
@@ -50,8 +77,22 @@ export default function Login() {
       { email: values.email, password: values.password },
       {
         onSuccess: () => navigate('/', { replace: true }),
-        onError: (ctx) =>
-          setFormError(ctx.error.message || 'Unable to sign in. Check your credentials.'),
+        onError: (ctx) => {
+          // 429 = the per-IP sign-in cap in auth.ts was hit. Show a distinct
+          // lockout message with the wait time from the X-Retry-After header
+          // (exposed via CORS in server/index.ts); fall back to a generic wait
+          // if the header is missing or unreadable.
+          if (ctx.error.status === 429) {
+            const retryAfter = Number(ctx.response.headers.get('X-Retry-After'));
+            setFormError(
+              Number.isFinite(retryAfter) && retryAfter > 0
+                ? `Too many sign-in attempts. Please wait ${formatWait(retryAfter)} and try again.`
+                : 'Too many sign-in attempts. Please wait a few minutes and try again.',
+            );
+            return;
+          }
+          setFormError(ctx.error.message || 'Unable to sign in. Check your credentials.');
+        },
       },
     );
   });

@@ -14,6 +14,10 @@ app.use(
   cors({
     origin: clientUrl,
     credentials: true, // Required: Better Auth sends session cookies
+    // Let the browser read Better Auth's rate-limit header on 429 responses so
+    // the login form can show how long to wait. Custom headers are hidden
+    // cross-origin unless explicitly exposed.
+    exposedHeaders: ['X-Retry-After'],
   }),
 );
 
