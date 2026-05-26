@@ -99,9 +99,13 @@ export default tseslint.config(
     },
   },
 
-  // 6. Build / config files run under Node.
+  // 6. Build / config files run under Node. The `.ts` ones (e.g.
+  //    playwright.config.ts) aren't owned by any workspace tsconfig, so
+  //    disable type-aware parsing/rules for config files — otherwise the
+  //    type-aware project service errors that it can't find them in a project.
   {
     files: ['**/*.config.{js,mjs,cjs,ts}', 'eslint.config.mjs'],
+    extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       globals: { ...globals.node },
     },

@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 // running, then drives the client through a real browser.
 export default defineConfig({
   testDir: './e2e',
+  // Seeds the admin + force-change fixture before the suite (see the file).
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

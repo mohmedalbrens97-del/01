@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './lib/auth.js';
+import { accountRouter } from './routes/account.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -26,6 +27,9 @@ app.use(
 app.all('/api/auth/{*any}', toNodeHandler(auth));
 
 app.use(express.json());
+
+// Custom API routes (parsed JSON bodies, guarded by requireAuth per-route).
+app.use('/api/account', accountRouter);
 
 app.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);
