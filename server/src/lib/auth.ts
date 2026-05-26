@@ -9,11 +9,17 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
 
+  // The browser client (Vite) is a different origin than the API; allow it
+  // through Better Auth's origin/CSRF check. CORS itself is handled in index.ts.
+  trustedOrigins: process.env.CLIENT_URL ? [process.env.CLIENT_URL] : [],
+
   emailAndPassword: {
     enabled: true,
     disableSignUp: true, // HR Admin creates all accounts — no self-registration
+    // `async` matches better-auth's Promise-returning signature; Phase 4
+    // will `await` the Resend email send here.
+    // eslint-disable-next-line @typescript-eslint/require-await
     sendResetPassword: async ({ user, url }) => {
-      // Phase 4: replace with Resend email
       console.log(`[DEV] Password reset for ${user.email}: ${url}`);
     },
   },
