@@ -1,5 +1,5 @@
 import { createAuthClient } from 'better-auth/react';
-import { adminClient, inferAdditionalFields } from 'better-auth/client/plugins';
+import { inferAdditionalFields } from 'better-auth/client/plugins';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 if (!apiUrl)
@@ -8,9 +8,12 @@ if (!apiUrl)
 export const authClient = createAuthClient({
   baseURL: apiUrl,
   plugins: [
-    adminClient(),
+    // Surface the server's server-controlled user fields (see
+    // server/src/lib/user-fields.ts) on the client session type so
+    // `data.user.role` stays typed for the role-gated UI.
     inferAdditionalFields({
       user: {
+        role: { type: 'string' },
         mustChangePassword: { type: 'boolean' },
       },
     }),

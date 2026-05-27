@@ -1,8 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { admin } from 'better-auth/plugins';
 import { prisma } from './prisma.js';
-import { ac, roles } from './permissions.js';
+import { userAdditionalFields } from './user-fields.js';
 import { sendPasswordResetEmail } from '../services/email.js';
 
 // Session-signing secret. Require it explicitly — passing `undefined` (via a
@@ -69,27 +68,12 @@ export const auth = betterAuth({
     },
   },
 
-  plugins: [
-    admin({
-      defaultRole: 'employee',
-      adminRoles: ['admin'],
-      // Least-privilege the admin plugin's auto-mounted /api/auth/admin/*
-      // surface: the admin role keeps only user create/list; impersonate,
-      // set-role, set-password, ban and delete are dropped. See permissions.ts.
-      ac,
-      roles,
-    }),
-  ],
-
+  // No admin plugin: account management flows through our own guarded
+  // /api/admin/users route, and RBAC is enforced by requireRole on the DB role.
+  // `role` is just a server-controlled user field (input:false) — see
+  // user-fields.ts — so it can never be self-assigned to escalate privilege.
   user: {
-    additionalFields: {
-      mustChangePassword: {
-        type: 'boolean',
-        required: false,
-        defaultValue: false,
-        input: false, // Only server can set this, never the user
-      },
-    },
+    additionalFields: userAdditionalFields,
   },
 
   session: {
