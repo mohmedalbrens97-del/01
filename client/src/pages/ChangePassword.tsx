@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
 import { signOut, useSession } from '@/lib/auth-client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import {
   Card,
@@ -123,9 +123,8 @@ export default function ChangePassword() {
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="currentPassword">Current password</Label>
-              <Input
+              <PasswordInput
                 id="currentPassword"
-                type="password"
                 autoComplete="current-password"
                 aria-invalid={!!errors.currentPassword}
                 {...register('currentPassword')}
@@ -139,9 +138,8 @@ export default function ChangePassword() {
 
             <div className="space-y-2">
               <Label htmlFor="newPassword">New password</Label>
-              <Input
+              <PasswordInput
                 id="newPassword"
-                type="password"
                 autoComplete="new-password"
                 aria-invalid={!!errors.newPassword}
                 {...register('newPassword')}
@@ -155,9 +153,8 @@ export default function ChangePassword() {
 
             <div className="space-y-2">
               <Label htmlFor="confirmNewPassword">Confirm new password</Label>
-              <Input
+              <PasswordInput
                 id="confirmNewPassword"
-                type="password"
                 autoComplete="new-password"
                 aria-invalid={!!errors.confirmNewPassword}
                 {...register('confirmNewPassword')}

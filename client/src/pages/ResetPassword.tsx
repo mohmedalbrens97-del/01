@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { Link, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '@/lib/auth-client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import {
   Card,
@@ -138,9 +138,8 @@ export default function ResetPassword() {
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="newPassword">New password</Label>
-              <Input
+              <PasswordInput
                 id="newPassword"
-                type="password"
                 autoComplete="new-password"
                 aria-invalid={!!errors.newPassword}
                 {...register('newPassword')}
@@ -154,9 +153,8 @@ export default function ResetPassword() {
 
             <div className="space-y-2">
               <Label htmlFor="confirmNewPassword">Confirm new password</Label>
-              <Input
+              <PasswordInput
                 id="confirmNewPassword"
-                type="password"
                 autoComplete="new-password"
                 aria-invalid={!!errors.confirmNewPassword}
                 {...register('confirmNewPassword')}
