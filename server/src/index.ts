@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import helmet from 'helmet';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './lib/auth.js';
@@ -13,6 +14,15 @@ const port = Number(process.env.PORT) || 3000;
 const clientUrl = process.env.CLIENT_URL;
 if (!clientUrl)
   throw new Error('CLIENT_URL is not defined — add it to server/.env');
+
+// Security headers — first, so every response (including the Better Auth
+// handler and CORS preflights) carries them. Helmet defaults are safe for a
+// JSON API: nosniff, no-framing (clickjacking), Referrer-Policy, and HSTS.
+// HSTS is a no-op over plain HTTP in local dev and only takes effect once the
+// API is served over HTTPS in production. The default Cross-Origin-Resource-
+// Policy does NOT block the SPA: cross-origin fetches use CORS mode (handled
+// below), to which CORP doesn't apply.
+app.use(helmet());
 
 app.use(
   cors({
