@@ -3,6 +3,8 @@ import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { RequireRole } from '@/routes/RequireRole';
 import { AppLayout } from '@/routes/AppLayout';
 import Login from '@/pages/Login';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
 import Dashboard from '@/pages/Dashboard';
 import ChangePassword from '@/pages/ChangePassword';
 import CreateUser from '@/pages/CreateUser';
@@ -11,6 +13,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {/* Public, unauthenticated recovery flow (1-hour reset link). */}
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       <Route element={<ProtectedRoute />}>
         {/* Force-change interstitial: standalone card, outside the app shell. */}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signIn, useSession } from '@/lib/auth-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,7 +67,8 @@ export default function Login() {
   // Already signed in → send them where they were headed (or home).
   // ProtectedRoute handles the mustChangePassword redirect from there.
   if (!isPending && session) {
-    const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+    const from = (location.state as { from?: { pathname?: string } } | null)
+      ?.from?.pathname;
     return <Navigate to={from ?? '/'} replace />;
   }
 
@@ -83,7 +84,9 @@ export default function Login() {
           // (exposed via CORS in server/index.ts); fall back to a generic wait
           // if the header is missing or unreadable.
           if (ctx.error.status === 429) {
-            const retryAfter = Number(ctx.response.headers.get('X-Retry-After'));
+            const retryAfter = Number(
+              ctx.response.headers.get('X-Retry-After'),
+            );
             setFormError(
               Number.isFinite(retryAfter) && retryAfter > 0
                 ? `Too many sign-in attempts. Please wait ${formatWait(retryAfter)} and try again.`
@@ -91,7 +94,9 @@ export default function Login() {
             );
             return;
           }
-          setFormError(ctx.error.message || 'Unable to sign in. Check your credentials.');
+          setFormError(
+            ctx.error.message || 'Unable to sign in. Check your credentials.',
+          );
         },
       },
     );
@@ -116,7 +121,9 @@ export default function Login() {
                 {...register('email')}
               />
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
@@ -130,16 +137,29 @@ export default function Login() {
                 {...register('password')}
               />
               {errors.password && (
-                <p className="text-sm text-destructive">{errors.password.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.password.message}
+                </p>
               )}
             </div>
 
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            {formError && (
+              <p className="text-sm text-destructive">{formError}</p>
+            )}
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>
+
+          <div className="mt-4 text-center">
+            <Link
+              to="/forgot-password"
+              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Forgot your password?
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </main>

@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { request, expect, type APIRequestContext } from '@playwright/test';
 
 // The API origin (separate from the Vite client on :5173). Better Auth's
@@ -56,4 +57,16 @@ export async function createUserViaApi(
     role: body.user.role,
     tempPassword: body.tempPassword,
   };
+}
+
+// Reads the latest active password-reset token for an email straight from
+// Postgres — the API never returns it (it's only emailed). Runs the
+// server-workspace script so it reuses the server's Prisma client and
+// DATABASE_URL. Lets the reset-flow spec follow the link a user would receive.
+export function getResetTokenViaDb(email: string): string {
+  const out = execSync(
+    `npm run --silent e2e:reset-token --workspace=server -- ${email}`,
+    { encoding: 'utf8' },
+  );
+  return out.trim();
 }

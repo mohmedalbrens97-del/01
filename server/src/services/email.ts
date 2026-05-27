@@ -18,3 +18,18 @@ export function sendWelcomeEmail(params: WelcomeEmailParams): void {
   }
   // Phase 4: send via Resend with a branded welcome template (uses params.name).
 }
+
+interface PasswordResetEmailParams {
+  email: string;
+  url: string;
+}
+
+// Sent when a user requests a self-service password reset: delivers the 1-hour
+// reset link. The link points at the auth server, which validates the token and
+// redirects the browser to the client reset page.
+export function sendPasswordResetEmail(params: PasswordResetEmailParams): void {
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`[DEV] Password reset → ${params.email}: ${params.url}`);
+  }
+  // Phase 4: send via Resend with a branded reset template.
+}

@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins';
 import { prisma } from './prisma.js';
+import { sendPasswordResetEmail } from '../services/email.js';
 
 // Session-signing secret. Require it explicitly — passing `undefined` (via a
 // non-null assertion) would silently weaken session security.
@@ -35,11 +36,35 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: true, // HR Admin creates all accounts — no self-registration
-    // `async` matches better-auth's Promise-returning signature; Phase 4
-    // will `await` the Resend email send here.
+
+    // Self-service reset links are valid for 1 hour (approved plan). Better
+    // Auth's default is already 3600s, but we set it explicitly so the
+    // requirement is visible here and survives any future change to the default.
+    resetPasswordTokenExpiresIn: 60 * 60,
+
+    // A completed reset is a brand-new credential set by whoever controls the
+    // email inbox — drop every existing session so a stale or compromised login
+    // can't ride along past the password change.
+    revokeSessionsOnPasswordReset: true,
+
+    // Phase 4 swaps the console log for a real Resend send; routing through the
+    // email service keeps welcome + reset mail behind one delivery seam. `async`
+    // matches Better Auth's Promise-returning signature (Phase 4 will `await`
+    // the real send here).
     // eslint-disable-next-line @typescript-eslint/require-await
     sendResetPassword: async ({ user, url }) => {
-      console.log(`[DEV] Password reset for ${user.email}: ${url}`);
+      sendPasswordResetEmail({ email: user.email, url });
+    },
+
+    // Resetting a password is a deliberate password set, so it satisfies the
+    // force-change requirement — clear the flag, mirroring the change-password
+    // route. `mustChangePassword` is server-only (input:false below), so this
+    // is a safe place to lift it.
+    onPasswordReset: async ({ user }) => {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { mustChangePassword: false },
+      });
     },
   },
 
