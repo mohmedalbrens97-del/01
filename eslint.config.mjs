@@ -99,6 +99,18 @@ export default tseslint.config(
     },
   },
 
+  // 5b. Server tests: Vitest test doubles (mocked req/res/next, cast through
+  //     `unknown`) inherently fight the type-aware "unsafe"/assertion rules.
+  //     Keep syntactic linting but drop type-aware checks here; `tsc --noEmit`
+  //     still type-checks these files (they're in server/tsconfig.json).
+  {
+    files: ['server/test/**/*.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
+
   // 6. Build / config files run under Node. The `.ts` ones (e.g.
   //    playwright.config.ts) aren't owned by any workspace tsconfig, so
   //    disable type-aware parsing/rules for config files — otherwise the

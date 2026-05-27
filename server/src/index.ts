@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './lib/auth.js';
+import { makeForcePasswordChangeGate } from './middleware/forcePasswordChangeGate.js';
 import { accountRouter } from './routes/account.js';
 import { adminRouter } from './routes/admin.js';
 
@@ -26,7 +27,13 @@ app.use(
 
 // Better Auth handler — must be registered BEFORE express.json()
 // Express v5 wildcard syntax: {*any}
-app.all('/api/auth/{*any}', toNodeHandler(auth));
+// The force-change gate runs first: requireAuth only guards our custom routes,
+// so without this a temp-password session could drive Better Auth's own
+// endpoints before completing the forced password change.
+const forcePasswordChangeGate = makeForcePasswordChangeGate((req) =>
+  auth.api.getSession({ headers: req.headers }),
+);
+app.all('/api/auth/{*any}', forcePasswordChangeGate, toNodeHandler(auth));
 
 app.use(express.json());
 

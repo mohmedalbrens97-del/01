@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins';
 import { prisma } from './prisma.js';
+import { ac, roles } from './permissions.js';
 import { sendPasswordResetEmail } from '../services/email.js';
 
 // Session-signing secret. Require it explicitly — passing `undefined` (via a
@@ -72,6 +73,11 @@ export const auth = betterAuth({
     admin({
       defaultRole: 'employee',
       adminRoles: ['admin'],
+      // Least-privilege the admin plugin's auto-mounted /api/auth/admin/*
+      // surface: the admin role keeps only user create/list; impersonate,
+      // set-role, set-password, ban and delete are dropped. See permissions.ts.
+      ac,
+      roles,
     }),
   ],
 
