@@ -1,27 +1,19 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { env } from '../config/env.js';
 import { prisma } from './prisma.js';
 import { userAdditionalFields } from './user-fields.js';
-import { sendPasswordResetEmail } from '../services/email.js';
+import { sendPasswordResetEmail } from '../services/email.service.js';
 
-// Session-signing secret. Require it explicitly — passing `undefined` (via a
-// non-null assertion) would silently weaken session security.
-const secret = process.env.BETTER_AUTH_SECRET;
-if (!secret)
-  throw new Error('BETTER_AUTH_SECRET is not defined — add it to server/.env');
-
-// Canonical public origin of the auth server (drives reset links, origin/CSRF
-// checks, cookie/route anchoring). Require it explicitly — a silent localhost
-// fallback would ship broken reset links and a wrong origin if this were ever
-// missing in production. Mirrors how index.ts requires CLIENT_URL.
-const baseURL = process.env.BETTER_AUTH_URL;
-if (!baseURL)
-  throw new Error('BETTER_AUTH_URL is not defined — add it to server/.env');
+// Session-signing secret and canonical auth origin are validated centrally in
+// config/env.ts (which fails fast with a clear message if either is missing).
+const secret = env.BETTER_AUTH_SECRET;
+const baseURL = env.BETTER_AUTH_URL;
 
 // Turn the rate limiter off under tests so runs aren't throttled: Vitest /
 // Supertest set NODE_ENV=test; e2e (Playwright) sets DISABLE_RATE_LIMIT.
 const rateLimitEnabled =
-  process.env.NODE_ENV !== 'test' && process.env.DISABLE_RATE_LIMIT !== 'true';
+  env.NODE_ENV !== 'test' && env.DISABLE_RATE_LIMIT !== 'true';
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
@@ -30,8 +22,8 @@ export const auth = betterAuth({
   baseURL,
 
   // The browser client (Vite) is a different origin than the API; allow it
-  // through Better Auth's origin/CSRF check. CORS itself is handled in index.ts.
-  trustedOrigins: process.env.CLIENT_URL ? [process.env.CLIENT_URL] : [],
+  // through Better Auth's origin/CSRF check. CORS itself is handled in app.ts.
+  trustedOrigins: [env.CLIENT_URL],
 
   emailAndPassword: {
     enabled: true,
