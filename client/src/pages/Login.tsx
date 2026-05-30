@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signIn, useSession } from '@/lib/auth-client';
-import { emailField } from '@/lib/validation';
+import { emailField, loginPasswordField } from '@/lib/validation';
 import { retryAfterMessage } from '@/lib/rate-limit';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,15 +15,7 @@ import { FieldError } from '@/components/form/FieldError';
 
 const loginSchema = z.object({
   email: emailField,
-  // min(1) only — login must accept whatever the account's password is; strength
-  // rules belong on the change/reset forms, not here (raising it would leak the
-  // policy and could reject valid logins). max(128) matches Better Auth's own cap
-  // and bounds the payload. No .trim(): passwords may contain leading/trailing
-  // spaces by design.
-  password: z
-    .string()
-    .min(1, 'Password is required')
-    .max(128, 'Password is too long'),
+  password: loginPasswordField,
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -114,7 +106,7 @@ export default function Login() {
       <div className="mt-4 text-center">
         <Link
           to="/forgot-password"
-          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          className="muted-text underline-offset-4 hover:underline"
         >
           Forgot your password?
         </Link>

@@ -5,5 +5,5 @@ import type { ReactNode } from 'react';
 // undefined error without guarding at the call site.
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;
-  return <p className="text-sm text-destructive">{children}</p>;
+  return <p className="form-error">{children}</p>;
 }

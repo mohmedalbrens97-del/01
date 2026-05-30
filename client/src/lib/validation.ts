@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// Shared Zod field fragments for the auth forms. Each page composes these into
-// its own schema (with page-specific cross-field `.refine`s). Messages are kept
-// identical to what the pages rendered before extraction.
+// Shared Zod field fragments for the auth/admin forms. Each page composes these
+// into its own schema (with page-specific cross-field `.refine`s). Messages are
+// kept identical to what the pages rendered before extraction.
 
 // Email rule used by Login, ForgotPassword, and CreateUser. Trim copy/paste or
 // autofill whitespace, cap at the RFC 5321 length, then validate format on the
@@ -24,3 +24,50 @@ export const newPasswordField = z
   .regex(/[a-z]/, 'Add a lowercase letter')
   .regex(/[A-Z]/, 'Add an uppercase letter')
   .regex(/[0-9]/, 'Add a number');
+
+// Confirmation field paired with newPasswordField on the reset/change forms. The
+// "do they match" check is the separate `passwordsMatch` refine below.
+export const confirmPasswordField = z
+  .string()
+  .min(1, 'Re-enter your new password');
+
+// Login password: min(1) only — login must accept whatever the account's password
+// is; strength rules belong on the change/reset forms, not here (raising it would
+// leak the policy and could reject valid logins). max(128) matches Better Auth's
+// own cap and bounds the payload. No .trim(): passwords may contain leading/
+// trailing spaces by design.
+export const loginPasswordField = z
+  .string()
+  .min(1, 'Password is required')
+  .max(128, 'Password is too long');
+
+// Current-password field on the force-change form. No policy on it: it must accept
+// whatever the account's existing (possibly admin-issued temp) password is. Cap
+// length to bound the payload.
+export const currentPasswordField = z
+  .string()
+  .min(1, 'Enter your current password')
+  .max(128);
+
+// Full-name field for admin-created accounts (CreateUser).
+export const nameField = z
+  .string()
+  .trim()
+  .min(1, 'Name is required')
+  .max(100, 'Name is too long');
+
+// Role selection for admin-created accounts (CreateUser). Mirrors the server enum.
+export const roleField = z.enum(['employee', 'manager', 'admin']);
+
+// Cross-field rule for the reset/change forms: the new password and its
+// confirmation must match. Exported as predicate + params so a page can spread it
+// into `.refine(passwordsMatch, passwordsMatchError)`.
+export const passwordsMatch = (data: {
+  newPassword: string;
+  confirmNewPassword: string;
+}) => data.newPassword === data.confirmNewPassword;
+
+export const passwordsMatchError = {
+  message: 'Passwords do not match',
+  path: ['confirmNewPassword'],
+};

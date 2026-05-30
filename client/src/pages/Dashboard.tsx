@@ -21,7 +21,7 @@ export default function Dashboard() {
           </CardTitle>
           <CardDescription>You are signed in to the HR Portal.</CardDescription>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
+        <CardContent className="muted-text">
           <p>Role: {data?.user.role ?? 'employee'}</p>
         </CardContent>
       </Card>

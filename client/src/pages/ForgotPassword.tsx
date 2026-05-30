@@ -74,7 +74,7 @@ export default function ForgotPassword() {
     >
       {sent ? (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
+          <p className="muted-text">
             If an account exists for that email, a password reset link is on its
             way. The link expires in 1 hour.
           </p>

@@ -4,7 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '@/lib/auth-client';
-import { newPasswordField } from '@/lib/validation';
+import {
+  newPasswordField,
+  confirmPasswordField,
+  passwordsMatch,
+  passwordsMatchError,
+} from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { AuthCard } from '@/components/layout/AuthCard';
@@ -14,12 +19,9 @@ import { FieldError } from '@/components/form/FieldError';
 const resetSchema = z
   .object({
     newPassword: newPasswordField,
-    confirmNewPassword: z.string().min(1, 'Re-enter your new password'),
+    confirmNewPassword: confirmPasswordField,
   })
-  .refine((data) => data.newPassword === data.confirmNewPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmNewPassword'],
-  });
+  .refine(passwordsMatch, passwordsMatchError);
 
 type ResetValues = z.infer<typeof resetSchema>;
 

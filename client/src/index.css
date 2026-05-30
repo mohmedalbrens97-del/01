@@ -119,3 +119,18 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  /* Shared, semantic class for the destructive form/field error line (the red
+     "label" shown on validation/submit failures). Used by FieldError. */
+  .form-error {
+    @apply text-sm text-destructive;
+  }
+
+  /* Muted secondary/helper text. Named .muted-text (not .text-muted) on purpose:
+     the theme defines --color-muted, so Tailwind already generates a `text-muted`
+     color utility that would override a component class of the same name. */
+  .muted-text {
+    @apply text-sm text-muted-foreground;
+  }
+}

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { apiFetch, NetworkError } from '@/lib/api';
-import { emailField } from '@/lib/validation';
+import { isAxiosError } from 'axios';
+import { useCreateUser } from '@/hooks/useCreateUser';
+import { nameField, emailField, roleField } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,13 +13,9 @@ import { FieldError } from '@/components/form/FieldError';
 
 // Mirrors the server schema in server/src/validation/users.schema.ts.
 const createUserSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Name is required')
-    .max(100, 'Name is too long'),
+  name: nameField,
   email: emailField,
-  role: z.enum(['employee', 'manager', 'admin']),
+  role: roleField,
 });
 
 type CreateUserValues = z.infer<typeof createUserSchema>;
@@ -34,6 +31,7 @@ const selectClasses =
   'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none';
 
 export default function CreateUser() {
+  const createUserMutation = useCreateUser();
   const [created, setCreated] = useState<CreatedUser | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -42,58 +40,46 @@ export default function CreateUser() {
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<CreateUserValues>({
     resolver: zodResolver(createUserSchema),
     defaultValues: { name: '', email: '', role: 'employee' },
   });
 
-  const onSubmit = handleSubmit(async (values) => {
+  const onSubmit = handleSubmit((values) => {
     setFormError(null);
-
-    let res: Response;
-    try {
-      res = await apiFetch('/api/admin/users', {
-        method: 'POST',
-        body: JSON.stringify(values),
-      });
-    } catch (err) {
-      if (err instanceof NetworkError) {
+    createUserMutation.mutate(values, {
+      onSuccess: (data) => {
+        setCreated({ ...data.user, tempPassword: data.tempPassword });
+        reset();
+      },
+      onError: (error) => {
+        // No response = the request never reached the server.
+        if (isAxiosError(error) && !error.response) {
+          setFormError(
+            'Could not reach the server. Check your connection and try again.',
+          );
+          return;
+        }
+        // The email is already taken — surface it on that field.
+        if (isAxiosError(error) && error.response?.status === 409) {
+          setError('email', {
+            message: 'An account with that email already exists.',
+          });
+          return;
+        }
         setFormError(
-          'Could not reach the server. Check your connection and try again.',
+          'Could not create the account. Please check the details and try again.',
         );
-        return;
-      }
-      throw err;
-    }
-
-    if (res.status === 201) {
-      const body = (await res.json()) as {
-        user: { email: string; name: string; role: string };
-        tempPassword: string;
-      };
-      setCreated({ ...body.user, tempPassword: body.tempPassword });
-      reset();
-      return;
-    }
-
-    if (res.status === 409) {
-      setError('email', {
-        message: 'An account with that email already exists.',
-      });
-      return;
-    }
-
-    setFormError(
-      'Could not create the account. Please check the details and try again.',
-    );
+      },
+    });
   });
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Create user</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="muted-text">
           Add an account. The new hire gets a temporary password and must change
           it on first login.
         </p>
@@ -147,8 +133,12 @@ export default function CreateUser() {
 
             <FieldError>{formError}</FieldError>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating…' : 'Create user'}
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={createUserMutation.isPending}
+            >
+              {createUserMutation.isPending ? 'Creating…' : 'Create user'}
             </Button>
           </form>
         </CardContent>

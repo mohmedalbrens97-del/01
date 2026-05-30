@@ -41,7 +41,7 @@ export function AppLayout() {
 
           <div className="flex items-center gap-3">
             {data?.user.email && (
-              <span className="hidden text-sm text-muted-foreground sm:inline">
+              <span className="hidden muted-text sm:inline">
                 {data.user.email}
               </span>
             )}
