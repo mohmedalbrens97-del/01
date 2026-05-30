@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useCreateUser } from '@/hooks/useCreateUser';
 import { nameField, emailField, roleField } from '@/lib/validation';
 import { isNetworkError, getErrorStatus, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
-import type { CreatedUser } from '@/types';
+import { Role, ROLE_LABELS, type CreatedUser } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -35,7 +35,7 @@ export default function CreateUser() {
     formState: { errors },
   } = useForm<CreateUserValues>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: { name: '', email: '', role: 'employee' },
+    defaultValues: { name: '', email: '', role: Role.Employee },
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -114,9 +114,11 @@ export default function CreateUser() {
 
             <FormField label="Role" htmlFor="role" error={errors.role?.message}>
               <Select id="role" {...register('role')}>
-                <option value="employee">Employee</option>
-                <option value="manager">Manager</option>
-                <option value="admin">Admin</option>
+                {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </Select>
             </FormField>
 

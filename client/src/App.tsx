@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { Role } from '@/types';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { RequireRole } from '@/routes/RequireRole';
 import { AppLayout } from '@/routes/AppLayout';
@@ -25,7 +26,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
 
-          <Route element={<RequireRole role="admin" />}>
+          <Route element={<RequireRole role={Role.Admin} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />
           </Route>
         </Route>

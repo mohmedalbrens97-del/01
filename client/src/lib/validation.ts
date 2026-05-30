@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Role } from '@/types';
 
 // Shared Zod field fragments for the auth/admin forms. Each page composes these
 // into its own schema (with page-specific cross-field `.refine`s). Messages are
@@ -56,8 +57,9 @@ export const nameField = z
   .min(1, 'Name is required')
   .max(100, 'Name is too long');
 
-// Role selection for admin-created accounts (CreateUser). Mirrors the server enum.
-export const roleField = z.enum(['employee', 'manager', 'admin']);
+// Role selection for admin-created accounts (CreateUser). Derived from the Role
+// const-object so the validator and the union type share one source of truth.
+export const roleField = z.enum([Role.Employee, Role.Manager, Role.Admin]);
 
 // Cross-field rule for the reset/change forms: the new password and its
 // confirmation must match. Exported as predicate + params so a page can spread it

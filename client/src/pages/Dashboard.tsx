@@ -1,4 +1,5 @@
 import { useSession } from '@/lib/auth-client';
+import { Role } from '@/types';
 import {
   Card,
   CardContent,
@@ -22,7 +23,7 @@ export default function Dashboard() {
           <CardDescription>You are signed in to the HR Portal.</CardDescription>
         </CardHeader>
         <CardContent className="muted-text">
-          <p>Role: {data?.user.role ?? 'employee'}</p>
+          <p>Role: {data?.user.role ?? Role.Employee}</p>
         </CardContent>
       </Card>
     </div>

@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { authClient, useSession } from '@/lib/auth-client';
+import { Role } from '@/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -9,7 +10,7 @@ import { cn } from '@/lib/utils';
 // render their own centered card instead and are NOT wrapped by this layout.
 export function AppLayout() {
   const { data } = useSession();
-  const isAdmin = data?.user.role === 'admin';
+  const isAdmin = data?.user.role === Role.Admin;
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
