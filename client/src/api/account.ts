@@ -1,9 +1,5 @@
 import { api } from '@/lib/axios';
-
-export interface ChangePasswordInput {
-  currentPassword: string;
-  newPassword: string;
-}
+import type { ChangePasswordInput } from '@/types';
 
 // Self-service password change. Resolves on 200; axios throws on non-2xx (the
 // caller inspects the AxiosError — a 400 with INVALID_CURRENT_PASSWORD means the

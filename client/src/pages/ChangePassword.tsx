@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { signOut, useSession } from '@/lib/auth-client';
 import { useChangePassword } from '@/hooks/useChangePassword';
+import {
+  isNetworkError,
+  getErrorStatus,
+  getErrorCode,
+  NETWORK_ERROR_MESSAGE,
+} from '@/lib/api-error';
 import {
   newPasswordField,
   currentPasswordField,
@@ -71,23 +76,20 @@ export default function ChangePassword() {
           void refetch().then(() => navigate('/', { replace: true }));
         },
         onError: (error) => {
-          // No response = the request never reached the server.
-          if (isAxiosError(error) && !error.response) {
-            setFormError(
-              'Could not reach the server. Check your connection and try again.',
-            );
+          if (isNetworkError(error)) {
+            setFormError(NETWORK_ERROR_MESSAGE);
             return;
           }
           // A wrong current password is the expected failure — surface it on
           // that field.
-          if (isAxiosError(error) && error.response?.status === 400) {
-            const body = error.response.data as { error?: string } | null;
-            if (body?.error === 'INVALID_CURRENT_PASSWORD') {
-              setError('currentPassword', {
-                message: 'Your current password is incorrect.',
-              });
-              return;
-            }
+          if (
+            getErrorStatus(error) === 400 &&
+            getErrorCode(error) === 'INVALID_CURRENT_PASSWORD'
+          ) {
+            setError('currentPassword', {
+              message: 'Your current password is incorrect.',
+            });
+            return;
           }
           setFormError('Could not change your password. Please try again.');
         },

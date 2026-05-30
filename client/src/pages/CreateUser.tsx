@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { isAxiosError } from 'axios';
 import { useCreateUser } from '@/hooks/useCreateUser';
 import { nameField, emailField, roleField } from '@/lib/validation';
+import { isNetworkError, getErrorStatus, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
+import type { CreatedUser } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormField } from '@/components/form/FormField';
 import { FieldError } from '@/components/form/FieldError';
@@ -19,16 +21,6 @@ const createUserSchema = z.object({
 });
 
 type CreateUserValues = z.infer<typeof createUserSchema>;
-
-interface CreatedUser {
-  email: string;
-  name: string;
-  role: string;
-  tempPassword: string;
-}
-
-const selectClasses =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none';
 
 export default function CreateUser() {
   const createUserMutation = useCreateUser();
@@ -54,15 +46,12 @@ export default function CreateUser() {
         reset();
       },
       onError: (error) => {
-        // No response = the request never reached the server.
-        if (isAxiosError(error) && !error.response) {
-          setFormError(
-            'Could not reach the server. Check your connection and try again.',
-          );
+        if (isNetworkError(error)) {
+          setFormError(NETWORK_ERROR_MESSAGE);
           return;
         }
         // The email is already taken — surface it on that field.
-        if (isAxiosError(error) && error.response?.status === 409) {
+        if (getErrorStatus(error) === 409) {
           setError('email', {
             message: 'An account with that email already exists.',
           });
@@ -124,11 +113,11 @@ export default function CreateUser() {
             </FormField>
 
             <FormField label="Role" htmlFor="role" error={errors.role?.message}>
-              <select id="role" className={selectClasses} {...register('role')}>
+              <Select id="role" {...register('role')}>
                 <option value="employee">Employee</option>
                 <option value="manager">Manager</option>
                 <option value="admin">Admin</option>
-              </select>
+              </Select>
             </FormField>
 
             <FieldError>{formError}</FieldError>
