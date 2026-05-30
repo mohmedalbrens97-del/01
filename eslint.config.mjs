@@ -91,6 +91,16 @@ export default tseslint.config(
     },
   },
 
+  // 4c. Client tests: Vitest mocks cast their test doubles through `unknown`
+  //     (mocked sessions, auth-client fns, mutation callbacks), which inherently
+  //     fights the type-aware "unsafe"/assertion rules — same trade-off as the
+  //     server tests below. Keep syntactic linting; `tsc --noEmit` (these files
+  //     are in client/tsconfig.json) still fully type-checks them.
+  {
+    files: ['client/**/*.test.{ts,tsx}'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+
   // 5. Server: Node environment.
   {
     files: ['server/**/*.{ts,js}'],

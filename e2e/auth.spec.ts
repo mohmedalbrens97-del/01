@@ -14,30 +14,19 @@ test.describe('Authentication', () => {
   test('renders the login form', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByLabel('Email')).toBeVisible();
-    await expect(page.getByLabel('Password')).toBeVisible();
+    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
   });
 
-  test('shows a client-side validation error for an invalid email', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('Email').fill('not-an-email');
-    await page.getByLabel('Password').fill('whatever');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await expect(page.getByText('Enter a valid email address')).toBeVisible();
-    await expect(page).toHaveURL(/\/login$/);
-  });
-
-  test('requires a password', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(ADMIN_EMAIL);
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await expect(page.getByText('Password is required')).toBeVisible();
-  });
+  // Client-side form validation (invalid email, empty password) is covered by
+  // fast Vitest component tests (client/src/pages/*.test.tsx) — no browser or
+  // server needed — so it is intentionally not duplicated here. e2e keeps only
+  // genuine browser+server flows below.
 
   test('rejects invalid credentials', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(ADMIN_EMAIL);
-    await page.getByLabel('Password').fill('wrong-password');
+    await page.getByLabel('Password', { exact: true }).fill('wrong-password');
     await page.getByRole('button', { name: /sign in/i }).click();
     await expect(page.getByText(/invalid|incorrect|credential|unable/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
@@ -46,7 +35,7 @@ test.describe('Authentication', () => {
   test('signs in with valid credentials and signs out', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(ADMIN_EMAIL);
-    await page.getByLabel('Password').fill(ADMIN_PASSWORD);
+    await page.getByLabel('Password', { exact: true }).fill(ADMIN_PASSWORD);
     await page.getByRole('button', { name: /sign in/i }).click();
 
     await expect(page).toHaveURL(/\/$/);

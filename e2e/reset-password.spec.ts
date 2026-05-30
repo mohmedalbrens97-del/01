@@ -61,7 +61,7 @@ test.describe('Password reset', () => {
     // (auth.ts onPasswordReset), so login lands on the dashboard directly.
     await page.goto('/login');
     await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Password').fill(NEW_PASSWORD);
+    await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
     await page.getByRole('button', { name: /sign in/i }).click();
 
     await expect(page).toHaveURL(/\/$/);
