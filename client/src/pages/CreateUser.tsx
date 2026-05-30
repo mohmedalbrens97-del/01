@@ -2,28 +2,22 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { apiFetch, NetworkError } from '@/lib/api';
+import { emailField } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
+import { FormField } from '@/components/form/FormField';
+import { FieldError } from '@/components/form/FieldError';
 
-const apiUrl = import.meta.env.VITE_API_URL;
-if (!apiUrl)
-  throw new Error('VITE_API_URL is not defined — add it to client/.env');
-
-// Mirrors the server schema in server/src/routes/admin.ts.
+// Mirrors the server schema in server/src/validation/users.schema.ts.
 const createUserSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, 'Name is required')
     .max(100, 'Name is too long'),
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Email is required')
-    .max(254, 'Email is too long')
-    .pipe(z.email('Enter a valid email address')),
+  email: emailField,
   role: z.enum(['employee', 'manager', 'admin']),
 });
 
@@ -59,17 +53,18 @@ export default function CreateUser() {
 
     let res: Response;
     try {
-      res = await fetch(`${apiUrl}/api/admin/users`, {
+      res = await apiFetch('/api/admin/users', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
       });
-    } catch {
-      setFormError(
-        'Could not reach the server. Check your connection and try again.',
-      );
-      return;
+    } catch (err) {
+      if (err instanceof NetworkError) {
+        setFormError(
+          'Could not reach the server. Check your connection and try again.',
+        );
+        return;
+      }
+      throw err;
     }
 
     if (res.status === 201) {
@@ -119,23 +114,20 @@ export default function CreateUser() {
           )}
 
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
-            <div className="space-y-2">
-              <Label htmlFor="name">Full name</Label>
+            <FormField
+              label="Full name"
+              htmlFor="name"
+              error={errors.name?.message}
+            >
               <Input
                 id="name"
                 autoComplete="off"
                 aria-invalid={!!errors.name}
                 {...register('name')}
               />
-              {errors.name && (
-                <p className="text-sm text-destructive">
-                  {errors.name.message}
-                </p>
-              )}
-            </div>
+            </FormField>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+            <FormField label="Email" htmlFor="email" error={errors.email?.message}>
               <Input
                 id="email"
                 type="email"
@@ -143,30 +135,17 @@ export default function CreateUser() {
                 aria-invalid={!!errors.email}
                 {...register('email')}
               />
-              {errors.email && (
-                <p className="text-sm text-destructive">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
+            </FormField>
 
-            <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
+            <FormField label="Role" htmlFor="role" error={errors.role?.message}>
               <select id="role" className={selectClasses} {...register('role')}>
                 <option value="employee">Employee</option>
                 <option value="manager">Manager</option>
                 <option value="admin">Admin</option>
               </select>
-              {errors.role && (
-                <p className="text-sm text-destructive">
-                  {errors.role.message}
-                </p>
-              )}
-            </div>
+            </FormField>
 
-            {formError && (
-              <p className="text-sm text-destructive">{formError}</p>
-            )}
+            <FieldError>{formError}</FieldError>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? 'Creating…' : 'Create user'}

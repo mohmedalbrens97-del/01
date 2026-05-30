@@ -4,29 +4,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '@/lib/auth-client';
+import { newPasswordField } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
-import { Label } from '@/components/ui/label';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { AuthCard } from '@/components/layout/AuthCard';
+import { FormField } from '@/components/form/FormField';
+import { FieldError } from '@/components/form/FieldError';
 
-// Same new-password policy as the force-change form (ChangePassword.tsx) and the
-// server account route. Bounds (8–128) sit within Better Auth's password limits,
-// so a value that passes here is never rejected for length on /reset-password.
 const resetSchema = z
   .object({
-    newPassword: z
-      .string()
-      .min(8, 'At least 8 characters')
-      .max(128, 'At most 128 characters')
-      .regex(/[a-z]/, 'Add a lowercase letter')
-      .regex(/[A-Z]/, 'Add an uppercase letter')
-      .regex(/[0-9]/, 'Add a number'),
+    newPassword: newPasswordField,
     confirmNewPassword: z.string().min(1, 'Re-enter your new password'),
   })
   .refine((data) => data.newPassword === data.confirmNewPassword, {
@@ -85,97 +72,68 @@ export default function ResetPassword() {
 
   if (done) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Password updated</CardTitle>
-            <CardDescription>
-              Your password has been changed. You can now sign in with your new
-              password.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="w-full">
-              <Link to="/login">Go to sign in</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </main>
+      <AuthCard
+        title="Password updated"
+        description="Your password has been changed. You can now sign in with your new password."
+      >
+        <Button asChild className="w-full">
+          <Link to="/login">Go to sign in</Link>
+        </Button>
+      </AuthCard>
     );
   }
 
   if (tokenInvalid) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Link expired</CardTitle>
-            <CardDescription>
-              This reset link is invalid or has expired. Reset links are valid
-              for 1 hour.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="w-full">
-              <Link to="/forgot-password">Request a new link</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </main>
+      <AuthCard
+        title="Link expired"
+        description="This reset link is invalid or has expired. Reset links are valid for 1 hour."
+      >
+        <Button asChild className="w-full">
+          <Link to="/forgot-password">Request a new link</Link>
+        </Button>
+      </AuthCard>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Set a new password</CardTitle>
-          <CardDescription>
-            Choose a new password for your account.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
-            <div className="space-y-2">
-              <Label htmlFor="newPassword">New password</Label>
-              <PasswordInput
-                id="newPassword"
-                autoComplete="new-password"
-                aria-invalid={!!errors.newPassword}
-                {...register('newPassword')}
-              />
-              {errors.newPassword && (
-                <p className="text-sm text-destructive">
-                  {errors.newPassword.message}
-                </p>
-              )}
-            </div>
+    <AuthCard
+      title="Set a new password"
+      description="Choose a new password for your account."
+    >
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <FormField
+          label="New password"
+          htmlFor="newPassword"
+          error={errors.newPassword?.message}
+        >
+          <PasswordInput
+            id="newPassword"
+            autoComplete="new-password"
+            aria-invalid={!!errors.newPassword}
+            {...register('newPassword')}
+          />
+        </FormField>
 
-            <div className="space-y-2">
-              <Label htmlFor="confirmNewPassword">Confirm new password</Label>
-              <PasswordInput
-                id="confirmNewPassword"
-                autoComplete="new-password"
-                aria-invalid={!!errors.confirmNewPassword}
-                {...register('confirmNewPassword')}
-              />
-              {errors.confirmNewPassword && (
-                <p className="text-sm text-destructive">
-                  {errors.confirmNewPassword.message}
-                </p>
-              )}
-            </div>
+        <FormField
+          label="Confirm new password"
+          htmlFor="confirmNewPassword"
+          error={errors.confirmNewPassword?.message}
+        >
+          <PasswordInput
+            id="confirmNewPassword"
+            autoComplete="new-password"
+            aria-invalid={!!errors.confirmNewPassword}
+            {...register('confirmNewPassword')}
+          />
+        </FormField>
 
-            {formError && (
-              <p className="text-sm text-destructive">{formError}</p>
-            )}
+        <FieldError>{formError}</FieldError>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : 'Reset password'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? 'Saving…' : 'Reset password'}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

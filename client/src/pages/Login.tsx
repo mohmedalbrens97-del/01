@@ -4,29 +4,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { signIn, useSession } from '@/lib/auth-client';
+import { emailField } from '@/lib/validation';
+import { retryAfterMessage } from '@/lib/rate-limit';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
-import { Label } from '@/components/ui/label';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { AuthCard } from '@/components/layout/AuthCard';
+import { FormField } from '@/components/form/FormField';
+import { FieldError } from '@/components/form/FieldError';
 
 const loginSchema = z.object({
-  // Trim first so accidental copy/paste or autofill whitespace doesn't trip the
-  // format check; cap length (RFC 5321 max) so an oversized string never reaches
-  // the server. `.pipe()` runs the format check on the already-trimmed value, and
-  // the trimmed value is what flows into signIn().
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Email is required')
-    .max(254, 'Email is too long')
-    .pipe(z.email('Enter a valid email address')),
+  email: emailField,
   // min(1) only — login must accept whatever the account's password is; strength
   // rules belong on the change/reset forms, not here (raising it would leak the
   // policy and could reject valid logins). max(128) matches Better Auth's own cap
@@ -39,16 +27,6 @@ const loginSchema = z.object({
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
-
-// Better Auth's `X-Retry-After` is a count of seconds; render it as a rounded,
-// human-friendly wait. Rounds up so we never tell someone to retry too early.
-function formatWait(seconds: number): string {
-  if (seconds >= 60) {
-    const minutes = Math.ceil(seconds / 60);
-    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
-  }
-  return `${seconds} second${seconds === 1 ? '' : 's'}`;
-}
 
 export default function Login() {
   const navigate = useNavigate();
@@ -82,16 +60,13 @@ export default function Login() {
         onError: (ctx) => {
           // 429 = the per-IP sign-in cap in auth.ts was hit. Show a distinct
           // lockout message with the wait time from the X-Retry-After header
-          // (exposed via CORS in server/index.ts); fall back to a generic wait
-          // if the header is missing or unreadable.
+          // (exposed via CORS in server/app.ts).
           if (ctx.error.status === 429) {
-            const retryAfter = Number(
-              ctx.response.headers.get('X-Retry-After'),
-            );
             setFormError(
-              Number.isFinite(retryAfter) && retryAfter > 0
-                ? `Too many sign-in attempts. Please wait ${formatWait(retryAfter)} and try again.`
-                : 'Too many sign-in attempts. Please wait a few minutes and try again.',
+              retryAfterMessage(
+                ctx.response.headers,
+                'Too many sign-in attempts.',
+              ),
             );
             return;
           }
@@ -104,64 +79,46 @@ export default function Login() {
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Sign in</CardTitle>
-          <CardDescription>HR Portal — enter your credentials</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                aria-invalid={!!errors.email}
-                {...register('email')}
-              />
-              {errors.email && (
-                <p className="text-sm text-destructive">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
+    <AuthCard title="Sign in" description="HR Portal — enter your credentials">
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <FormField label="Email" htmlFor="email" error={errors.email?.message}>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            aria-invalid={!!errors.email}
+            {...register('email')}
+          />
+        </FormField>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput
-                id="password"
-                autoComplete="current-password"
-                aria-invalid={!!errors.password}
-                {...register('password')}
-              />
-              {errors.password && (
-                <p className="text-sm text-destructive">
-                  {errors.password.message}
-                </p>
-              )}
-            </div>
+        <FormField
+          label="Password"
+          htmlFor="password"
+          error={errors.password?.message}
+        >
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            aria-invalid={!!errors.password}
+            {...register('password')}
+          />
+        </FormField>
 
-            {formError && (
-              <p className="text-sm text-destructive">{formError}</p>
-            )}
+        <FieldError>{formError}</FieldError>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Signing in…' : 'Sign in'}
-            </Button>
-          </form>
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </form>
 
-          <div className="mt-4 text-center">
-            <Link
-              to="/forgot-password"
-              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-            >
-              Forgot your password?
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </main>
+      <div className="mt-4 text-center">
+        <Link
+          to="/forgot-password"
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
+          Forgot your password?
+        </Link>
+      </div>
+    </AuthCard>
   );
 }
