@@ -130,6 +130,23 @@ describe('EditEmployee', () => {
     });
   });
 
+  it('waits for option data before mounting admin selects', () => {
+    // A select can only preselect a value whose option exists; until the
+    // manager options load we must not render the form (else the value is lost).
+    mockEmployee.mockReturnValue(
+      profileResult({ editableFields: ['name', 'departmentId', 'managerId'] }),
+    );
+    mockList.mockReturnValue({
+      isPending: true,
+    } as unknown as ReturnType<typeof useEmployeeList>);
+    renderEdit();
+
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /save changes/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a no-permission message when there are no editable fields', () => {
     mockEmployee.mockReturnValue(profileResult({ editableFields: [] }));
     renderEdit();

@@ -113,6 +113,15 @@ function EditForm({ id, profile }: { id: string; profile: EmployeeProfile }) {
     },
   });
 
+  // A native <select> can only preselect a value whose <option> already exists.
+  // Wait for the option sources a rendered select needs before mounting the
+  // form, otherwise the current department/manager would fall back to the first
+  // option and get silently cleared on save.
+  const optionsReady =
+    (!can('departmentId') || !departmentsQuery.isPending) &&
+    (!can('managerId') || !managersQuery.isPending);
+  if (!optionsReady) return <p className="muted-text">Loading…</p>;
+
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
 
