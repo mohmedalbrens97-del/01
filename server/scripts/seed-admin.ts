@@ -16,6 +16,13 @@ async function main() {
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
+    // User is there; make sure the 1:1 Employee profile exists too (e.g. for
+    // admins seeded before Phase 2 added the Employee model).
+    await prisma.employee.upsert({
+      where: { userId: existing.id },
+      update: {},
+      create: { userId: existing.id },
+    });
     console.log(`User ${email} already exists (id=${existing.id}) — skipping.`);
     return;
   }
@@ -43,6 +50,10 @@ async function main() {
       password: hash,
     },
   });
+
+  // Phase 2: every User has a 1:1 Employee profile. HR fields left null —
+  // they're filled in later (employee edits basic info, Admin sets job fields).
+  await prisma.employee.create({ data: { userId: user.id } });
 
   // Don't echo the password — it's owned by .env now, the operator already has it.
   console.log(`Created admin: ${email} (id=${user.id})`);

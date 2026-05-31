@@ -22,6 +22,15 @@ enum Role {
   employee
 }
 
+// Phase 2 — Employee Records. Contract types backed by a Postgres enum so the
+// DB rejects any value outside this set (same approach as Role).
+enum ContractType {
+  full_time
+  part_time
+  contract
+  intern
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String
@@ -42,6 +51,10 @@ model User {
 
   sessions Session[]
   accounts Account[]
+
+  // Phase 2: 1:1 HR profile. Optional so existing/auth-only users stay valid;
+  // app code creates the Employee row alongside the User.
+  employee Employee?
 
   @@map("users")
 }
@@ -101,4 +114,51 @@ model RateLimit {
   lastRequest BigInt @default(0)
 
   @@map("rate_limits")
+}
+
+// ─────────────────────────────────────────────
+//  Phase 2 — Employee Records
+// ─────────────────────────────────────────────
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  members   Employee[]
+
+  @@map("departments")
+}
+
+// 1:1 HR profile for a User. Holds HR data separate from the Better-Auth-owned
+// identity on User. All fields nullable: account is created first, basic info
+// (phone, photo via User.image) is filled in by the employee and job fields by
+// an Admin over time. Required-ness is enforced at the API boundary, not here.
+model Employee {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Basic info (employee-editable later)
+  phone String?
+  // photo: reuse User.image — no field here
+
+  // Job fields (Admin-editable later)
+  jobTitle     String?
+  hireDate     DateTime?
+  contractType ContractType?
+
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  // Self-referential manager / direct reports. SetNull so an org change
+  // doesn't delete the people who reported to a departing manager.
+  managerId String?
+  manager   Employee?  @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports   Employee[] @relation("EmployeeManager")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("employees")
 }
