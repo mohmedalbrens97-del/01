@@ -116,8 +116,11 @@ export async function getEmployee(
     isSelf,
     isManager,
   });
+  const editableFields = [
+    ...editableEmployeeFields({ role: viewer.role, isSelf }),
+  ];
 
-  return toEmployeeProfile(target, includeDetail);
+  return toEmployeeProfile(target, includeDetail, editableFields);
 }
 
 /** Edit a profile with split rights. Self may set basic fields; Admin may set
@@ -219,10 +222,11 @@ export async function updateEmployee(
     throw err;
   }
 
-  // The editor is always self or Admin, so they may see the full detail.
+  // The editor is always self or Admin, so they may see the full detail and
+  // we already computed which fields they may edit.
   const updated = await prisma.employee.findUnique({
     where: { id: target.id },
     select: employeeSelect,
   });
-  return toEmployeeProfile(updated!, true);
+  return toEmployeeProfile(updated!, true, [...allowed]);
 }

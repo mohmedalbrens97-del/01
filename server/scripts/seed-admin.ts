@@ -2,7 +2,24 @@ import 'dotenv/config';
 import { auth } from '../src/lib/auth.js';
 import { prisma } from '../src/lib/prisma.js';
 
+// Starter departments so the directory filter + edit-form selects aren't empty
+// in a demo. Idempotent (unique name). Full department CRUD lands later.
+const STARTER_DEPARTMENTS = ['Engineering', 'Sales', 'HR', 'Finance', 'Operations'];
+
+async function seedDepartments() {
+  for (const name of STARTER_DEPARTMENTS) {
+    await prisma.department.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+  console.log(`Seeded ${STARTER_DEPARTMENTS.length} departments (idempotent).`);
+}
+
 async function main() {
+  await seedDepartments();
+
   const email = process.env.SEED_ADMIN_EMAIL;
   const password = process.env.SEED_ADMIN_PASSWORD;
   const name = process.env.SEED_ADMIN_NAME ?? 'HR Admin';

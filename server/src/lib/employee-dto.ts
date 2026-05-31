@@ -40,6 +40,10 @@ export interface DirectoryEntry {
 
 // Detail fields — only added for self / manager / admin viewers.
 export interface EmployeeProfile extends DirectoryEntry {
+  // Which fields the requesting viewer may edit (empty = read-only for them).
+  // Lets the client render the right edit affordances without re-deriving
+  // authz; the server still enforces this on PATCH.
+  editableFields: string[];
   email?: string;
   phone?: string | null;
   hireDate?: string | null;
@@ -60,18 +64,20 @@ export function toDirectoryEntry(row: DirectoryRow): DirectoryEntry {
 }
 
 /**
- * Full profile. Always returns the basic fields; appends the detail fields only
- * when `includeDetail` is true (caller passed canViewEmployeeDetail()).
+ * Full profile. Always returns the basic fields + `editableFields`; appends the
+ * detail fields only when `includeDetail` is true (caller passed
+ * canViewEmployeeDetail()).
  */
 export function toEmployeeProfile(
   row: EmployeeRow,
   includeDetail: boolean,
+  editableFields: string[],
 ): EmployeeProfile {
-  const base = toDirectoryEntry(row);
-  if (!includeDetail) return base;
+  const profile: EmployeeProfile = { ...toDirectoryEntry(row), editableFields };
+  if (!includeDetail) return profile;
 
   return {
-    ...base,
+    ...profile,
     email: row.user.email,
     phone: row.phone,
     // Date-only for an HR hire date; null stays null.

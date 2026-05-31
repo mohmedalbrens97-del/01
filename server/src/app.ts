@@ -9,6 +9,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { accountRouter } from './routes/account.routes.js';
 import { usersRouter } from './routes/users.routes.js';
 import { employeesRouter } from './routes/employees.routes.js';
+import { departmentsRouter } from './routes/departments.routes.js';
 
 /**
  * Builds and returns the configured Express app — without binding a port. The
@@ -54,6 +55,7 @@ export function createApp() {
   app.use('/api/account', accountRouter);
   app.use('/api/admin', usersRouter);
   app.use('/api/employees', employeesRouter);
+  app.use('/api/departments', departmentsRouter);
 
   // Central error handler — mounted last so it catches errors from every route.
   app.use(errorHandler);

@@ -48,6 +48,17 @@ describe('AppLayout', () => {
     expect(screen.getByText('user@example.com')).toBeInTheDocument();
   });
 
+  it('shows Directory and My profile links to every role', () => {
+    mockSession.mockReturnValue(sessionFor(Role.Employee));
+    render(
+      <MemoryRouter>
+        <AppLayout />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Directory' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My profile' })).toBeInTheDocument();
+  });
+
   it('signs out when the button is clicked', async () => {
     const user = userEvent.setup();
     mockSession.mockReturnValue(sessionFor(Role.Employee));

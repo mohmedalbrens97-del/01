@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Role } from '@/types';
+import { ContractType, Role } from '@/types';
 
 // Shared Zod field fragments for the auth/admin forms. Each page composes these
 // into its own schema (with page-specific cross-field `.refine`s). Messages are
@@ -73,3 +73,43 @@ export const passwordsMatchError = {
   message: 'Passwords do not match',
   path: ['confirmNewPassword'],
 };
+
+// ── Employee Records (Phase 2) ────────────────────────────────────────────
+// Fragments for the Edit Profile form, mirroring server/src/validation/
+// employees.schema.ts. The edit form composes these; an empty string means
+// "clear this field" (the page maps '' → null before sending), so the
+// optional/clearable fields below tolerate ''.
+
+export const phoneField = z.string().trim().max(30, 'Phone is too long');
+
+export const jobTitleField = z
+  .string()
+  .trim()
+  .max(100, 'Job title is too long');
+
+// Photo URL (no upload in MVP). Empty is allowed (clears the photo).
+export const photoUrlField = z
+  .string()
+  .trim()
+  .max(2048, 'URL is too long')
+  .refine(
+    (v) => v === '' || /^https?:\/\/\S+$/i.test(v),
+    'Enter a valid URL (http/https)',
+  );
+
+// hireDate comes from <input type="date"> as 'YYYY-MM-DD' (or '' when unset).
+export const hireDateField = z
+  .string()
+  .refine(
+    (v) => v === '' || !Number.isNaN(Date.parse(v)),
+    'Enter a valid date',
+  );
+
+// Contract type, derived from the ContractType const-object (single source of
+// truth shared with the union type and labels).
+export const contractTypeField = z.enum([
+  ContractType.FullTime,
+  ContractType.PartTime,
+  ContractType.Contract,
+  ContractType.Intern,
+]);

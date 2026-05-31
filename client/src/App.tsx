@@ -9,6 +9,9 @@ import ResetPassword from '@/pages/ResetPassword';
 import Dashboard from '@/pages/Dashboard';
 import ChangePassword from '@/pages/ChangePassword';
 import CreateUser from '@/pages/CreateUser';
+import Directory from '@/pages/Directory';
+import EmployeeProfile from '@/pages/EmployeeProfile';
+import EditEmployee from '@/pages/EditEmployee';
 
 export default function App() {
   return (
@@ -25,6 +28,12 @@ export default function App() {
         {/* Authenticated app pages share the standard layout. */}
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
+
+          {/* Employee Records — viewable by every authenticated user; the
+              server gates detail fields and edit rights per request. */}
+          <Route path="/directory" element={<Directory />} />
+          <Route path="/employees/:id" element={<EmployeeProfile />} />
+          <Route path="/employees/:id/edit" element={<EditEmployee />} />
 
           <Route element={<RequireRole role={Role.Admin} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />

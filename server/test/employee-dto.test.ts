@@ -70,15 +70,22 @@ describe('toDirectoryEntry', () => {
 });
 
 describe('toEmployeeProfile', () => {
-  it('returns only basic fields when detail is not permitted', () => {
-    const keys = Object.keys(toEmployeeProfile(row, false));
+  it('returns only basic fields (+ editableFields) when detail is not permitted', () => {
+    const keys = Object.keys(toEmployeeProfile(row, false, []));
     for (const key of ['email', 'phone', 'hireDate', 'contractType', 'manager']) {
       expect(keys).not.toContain(key);
     }
   });
 
+  it('echoes the editableFields it was given', () => {
+    expect(toEmployeeProfile(row, false, []).editableFields).toEqual([]);
+    expect(
+      toEmployeeProfile(row, true, ['name', 'phone', 'image']).editableFields,
+    ).toEqual(['name', 'phone', 'image']);
+  });
+
   it('adds detail fields when permitted, formatting hireDate as a date string', () => {
-    const profile = toEmployeeProfile(row, true);
+    const profile = toEmployeeProfile(row, true, []);
     expect(profile.email).toBe('ada@example.com');
     expect(profile.phone).toBe('+1 555 0100');
     expect(profile.hireDate).toBe('2024-03-15');
@@ -87,7 +94,7 @@ describe('toEmployeeProfile', () => {
   });
 
   it('never serializes a sensitive field, even with detail', () => {
-    const keys = Object.keys(toEmployeeProfile(row, true));
+    const keys = Object.keys(toEmployeeProfile(row, true, []));
     for (const key of SENSITIVE_KEYS) {
       expect(keys).not.toContain(key);
     }

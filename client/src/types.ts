@@ -55,3 +55,76 @@ export interface CreatedUser {
   role: Role;
   tempPassword: string;
 }
+
+// ── Employee Records (Phase 2) ────────────────────────────────────────────
+
+// Contract types — const-object + union + label record, same pattern as Role.
+// Members mirror the server's ContractType enum (server/prisma/schema.prisma).
+export const ContractType = {
+  FullTime: 'full_time',
+  PartTime: 'part_time',
+  Contract: 'contract',
+  Intern: 'intern',
+} as const;
+export type ContractType = (typeof ContractType)[keyof typeof ContractType];
+
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+  [ContractType.FullTime]: 'Full-time',
+  [ContractType.PartTime]: 'Part-time',
+  [ContractType.Contract]: 'Contract',
+  [ContractType.Intern]: 'Intern',
+};
+
+export interface Department {
+  id: string;
+  name: string;
+}
+
+// Basic directory row (GET /api/employees) — visible to every authenticated user.
+export interface DirectoryEntry {
+  id: string;
+  name: string;
+  role: Role;
+  jobTitle: string | null;
+  department: Department | null;
+  photo: string | null;
+}
+
+// Full profile (GET /api/employees/:id). Detail fields are present only when the
+// server permits the viewer to see them; `editableFields` lists the fields the
+// viewer may edit (drives the edit affordances — server still enforces on PATCH).
+export interface EmployeeProfile extends DirectoryEntry {
+  editableFields: string[];
+  email?: string;
+  phone?: string | null;
+  hireDate?: string | null;
+  contractType?: ContractType | null;
+  manager?: { id: string; name: string } | null;
+}
+
+export interface EmployeeListResponse {
+  data: DirectoryEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface ListEmployeesParams {
+  q?: string;
+  departmentId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+// Body for PATCH /api/employees/:id. All optional; null clears a nullable field.
+export interface UpdateEmployeeInput {
+  name?: string;
+  email?: string;
+  phone?: string | null;
+  image?: string | null;
+  jobTitle?: string | null;
+  departmentId?: string | null;
+  managerId?: string | null;
+  hireDate?: string | null;
+  contractType?: ContractType | null;
+}
