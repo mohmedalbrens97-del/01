@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   createColumnHelper,
@@ -6,15 +5,13 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { useEmployeeList } from '@/hooks/useEmployees';
-import { useDepartments } from '@/hooks/useDepartments';
+import { useDirectory } from '@/hooks/useDirectory';
 import { ROLE_LABELS, type DirectoryEntry } from '@/types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 
-const PAGE_SIZE = 20;
 const columnHelper = createColumnHelper<DirectoryEntry>();
 
 // Columns are presentation only — the server already searched/filtered/sorted.
@@ -59,43 +56,17 @@ const columns = [
 ];
 
 export default function Directory() {
-  // `search` is the live input; `q` is the debounced value sent to the API.
-  const [search, setSearch] = useState('');
-  const [q, setQ] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
-  const [page, setPage] = useState(1);
-
-  // Debounce the search box so we don't fire a request per keystroke.
-  useEffect(() => {
-    const t = setTimeout(() => setQ(search.trim()), 300);
-    return () => clearTimeout(t);
-  }, [search]);
-
-  // Any new search/filter resets to the first page.
-  useEffect(() => {
-    setPage(1);
-  }, [q, departmentId]);
-
-  const departmentsQuery = useDepartments();
-  const { data, isPending, isError, error } = useEmployeeList({
-    q: q || undefined,
-    departmentId: departmentId || undefined,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const vm = useDirectory();
 
   // TanStack Table's headless hook returns non-memoizable functions, which the
   // React Compiler lint flags; that's expected and safe here (we don't pass the
   // table instance into other memoized hooks).
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
-    data: data?.data ?? [],
+    data: vm.rows,
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
-
-  const total = data?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="space-y-6">
@@ -107,19 +78,19 @@ export default function Directory() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input
           placeholder="Search by name or job title…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={vm.search}
+          onChange={(e) => vm.setSearch(e.target.value)}
           className="sm:max-w-xs"
           aria-label="Search employees"
         />
         <Select
-          value={departmentId}
-          onChange={(e) => setDepartmentId(e.target.value)}
+          value={vm.departmentId}
+          onChange={(e) => vm.setDepartmentId(e.target.value)}
           className="sm:max-w-xs"
           aria-label="Filter by department"
         >
           <option value="">All departments</option>
-          {departmentsQuery.data?.map((d) => (
+          {vm.departments.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
@@ -146,16 +117,16 @@ export default function Directory() {
             ))}
           </thead>
           <tbody>
-            {isPending ? (
+            {vm.isPending ? (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-6 muted-text">
                   Loading…
                 </td>
               </tr>
-            ) : isError ? (
+            ) : vm.isError ? (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-6 form-error">
-                  {isNetworkError(error)
+                  {isNetworkError(vm.error)
                     ? NETWORK_ERROR_MESSAGE
                     : 'Could not load the directory. Please try again.'}
                 </td>
@@ -183,25 +154,25 @@ export default function Directory() {
 
       <div className="flex items-center justify-between">
         <span className="muted-text">
-          {total} {total === 1 ? 'employee' : 'employees'}
+          {vm.total} {vm.total === 1 ? 'employee' : 'employees'}
         </span>
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="sm"
-            disabled={page <= 1 || isPending}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={!vm.canPrev}
+            onClick={vm.goPrev}
           >
             Previous
           </Button>
           <span className="muted-text">
-            Page {page} of {pageCount}
+            Page {vm.page} of {vm.pageCount}
           </span>
           <Button
             variant="outline"
             size="sm"
-            disabled={page >= pageCount || isPending}
-            onClick={() => setPage((p) => p + 1)}
+            disabled={!vm.canNext}
+            onClick={vm.goNext}
           >
             Next
           </Button>

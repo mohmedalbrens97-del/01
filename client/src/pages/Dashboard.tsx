@@ -1,5 +1,4 @@
-import { useSession } from '@/lib/auth-client';
-import { Role } from '@/types';
+import { useDashboard } from '@/hooks/useDashboard';
 import {
   Card,
   CardContent,
@@ -9,7 +8,7 @@ import {
 } from '@/components/ui/card';
 
 export default function Dashboard() {
-  const { data } = useSession();
+  const vm = useDashboard();
 
   return (
     <div className="space-y-6">
@@ -18,12 +17,12 @@ export default function Dashboard() {
       <Card className="max-w-md">
         <CardHeader>
           <CardTitle>
-            Welcome back{data?.user.name ? `, ${data.user.name}` : ''}
+            Welcome back{vm.name ? `, ${vm.name}` : ''}
           </CardTitle>
           <CardDescription>You are signed in to the HR Portal.</CardDescription>
         </CardHeader>
         <CardContent className="muted-text">
-          <p>Role: {data?.user.role ?? Role.Employee}</p>
+          <p>Role: {vm.role}</p>
         </CardContent>
       </Card>
     </div>

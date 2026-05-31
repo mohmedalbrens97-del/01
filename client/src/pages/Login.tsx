@@ -1,11 +1,5 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { signIn, useSession } from '@/lib/auth-client';
-import { emailField, loginPasswordField } from '@/lib/validation';
-import { retryAfterMessage } from '@/lib/rate-limit';
+import { Link, Navigate } from 'react-router-dom';
+import { useLogin } from '@/hooks/useLogin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -13,66 +7,16 @@ import { AuthCard } from '@/components/layout/AuthCard';
 import { FormField } from '@/components/form/FormField';
 import { FieldError } from '@/components/form/FieldError';
 
-const loginSchema = z.object({
-  email: emailField,
-  password: loginPasswordField,
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
-
 export default function Login() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { data: session, isPending } = useSession();
-  const [formError, setFormError] = useState<string | null>(null);
+  const vm = useLogin();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
-  });
+  if (vm.redirectTo) return <Navigate to={vm.redirectTo} replace />;
 
-  // Already signed in → send them where they were headed (or home).
-  // ProtectedRoute handles the mustChangePassword redirect from there.
-  if (!isPending && session) {
-    const from = (location.state as { from?: { pathname?: string } } | null)
-      ?.from?.pathname;
-    return <Navigate to={from ?? '/'} replace />;
-  }
-
-  const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-    await signIn.email(
-      { email: values.email, password: values.password },
-      {
-        onSuccess: () => navigate('/', { replace: true }),
-        onError: (ctx) => {
-          // 429 = the per-IP sign-in cap in auth.ts was hit. Show a distinct
-          // lockout message with the wait time from the X-Retry-After header
-          // (exposed via CORS in server/app.ts).
-          if (ctx.error.status === 429) {
-            setFormError(
-              retryAfterMessage(
-                ctx.response.headers,
-                'Too many sign-in attempts.',
-              ),
-            );
-            return;
-          }
-          setFormError(
-            ctx.error.message || 'Unable to sign in. Check your credentials.',
-          );
-        },
-      },
-    );
-  });
+  const { register, errors } = vm;
 
   return (
     <AuthCard title="Sign in" description="HR Portal — enter your credentials">
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={vm.onSubmit} className="space-y-4" noValidate>
         <FormField label="Email" htmlFor="email" error={errors.email?.message}>
           <Input
             id="email"
@@ -96,10 +40,10 @@ export default function Login() {
           />
         </FormField>
 
-        <FieldError>{formError}</FieldError>
+        <FieldError>{vm.formError}</FieldError>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+        <Button type="submit" className="w-full" disabled={vm.isSubmitting}>
+          {vm.isSubmitting ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
 

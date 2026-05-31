@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useEmployee } from '@/hooks/useEmployees';
+import { Link } from 'react-router-dom';
+import { useEmployeeProfile } from '@/hooks/useEmployeeProfile';
 import { CONTRACT_TYPE_LABELS, ROLE_LABELS } from '@/types';
-import { getErrorStatus, isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
@@ -18,30 +17,18 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
 }
 
 export default function EmployeeProfile() {
-  const { id = 'me' } = useParams();
-  const { data: profile, isPending, isError, error } = useEmployee(id);
+  const vm = useEmployeeProfile();
 
-  if (isPending) {
-    return <p className="muted-text">Loading…</p>;
+  if (vm.status === 'loading') return <p className="muted-text">Loading…</p>;
+  if (vm.status === 'notFound') {
+    return <p className="muted-text">Employee not found.</p>;
   }
-
-  if (isError) {
-    if (getErrorStatus(error) === 404) {
-      return <p className="muted-text">Employee not found.</p>;
-    }
-    if (getErrorStatus(error) === 403) {
-      return <p className="muted-text">You do not have access to this profile.</p>;
-    }
-    return (
-      <p className="form-error">
-        {isNetworkError(error)
-          ? NETWORK_ERROR_MESSAGE
-          : 'Could not load this profile. Please try again.'}
-      </p>
-    );
+  if (vm.status === 'forbidden') {
+    return <p className="muted-text">You do not have access to this profile.</p>;
   }
+  if (vm.status === 'error') return <p className="form-error">{vm.message}</p>;
 
-  const canEdit = profile.editableFields.length > 0;
+  const { profile } = vm;
 
   return (
     <div className="space-y-6">
@@ -64,9 +51,9 @@ export default function EmployeeProfile() {
               {profile.jobTitle ?? 'No job title'} · {ROLE_LABELS[profile.role]}
             </p>
           </div>
-          {canEdit && (
+          {vm.canEdit && (
             <Button asChild variant="outline" size="sm">
-              <Link to={`/employees/${id}/edit`}>Edit</Link>
+              <Link to={vm.editHref}>Edit</Link>
             </Button>
           )}
         </CardHeader>
