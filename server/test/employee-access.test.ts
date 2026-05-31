@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   editableEmployeeFields,
   canViewEmployeeDetail,
+  canViewEmployeeProfile,
   SELF_EDITABLE_FIELDS,
   ADMIN_ONLY_FIELDS,
 } from '../src/lib/employee-access';
@@ -69,5 +70,26 @@ describe('canViewEmployeeDetail', () => {
     expect(
       canViewEmployeeDetail({ role: 'manager', isSelf: false, isManager: false }),
     ).toBe(false);
+  });
+});
+
+// Locks who may open a profile at all: Admin/Manager browse anyone; a plain
+// Employee is confined to their own record. If this drifts, an employee could
+// look up colleagues by id.
+describe('canViewEmployeeProfile', () => {
+  it('lets an admin view any profile', () => {
+    expect(canViewEmployeeProfile({ role: 'admin', isSelf: false })).toBe(true);
+  });
+
+  it('lets a manager view any profile', () => {
+    expect(canViewEmployeeProfile({ role: 'manager', isSelf: false })).toBe(true);
+  });
+
+  it('lets an employee view their own profile', () => {
+    expect(canViewEmployeeProfile({ role: 'employee', isSelf: true })).toBe(true);
+  });
+
+  it("blocks an employee from viewing someone else's profile", () => {
+    expect(canViewEmployeeProfile({ role: 'employee', isSelf: false })).toBe(false);
   });
 });

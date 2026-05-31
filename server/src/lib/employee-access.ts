@@ -51,8 +51,8 @@ export function editableEmployeeFields(ctx: {
 
 /**
  * Whether the caller may see a record's detail fields (email, phone, hire date,
- * contract type, manager). Everyone authenticated sees the basic fields; detail
- * is limited to the person themselves, their manager, and Admins.
+ * contract type, manager). Everyone who may view the profile sees the basic
+ * fields; detail is limited to the person themselves, their manager, and Admins.
  */
 export function canViewEmployeeDetail(ctx: {
   role: string;
@@ -60,4 +60,15 @@ export function canViewEmployeeDetail(ctx: {
   isManager: boolean;
 }): boolean {
   return ctx.role === 'admin' || ctx.isSelf || ctx.isManager;
+}
+
+/**
+ * Whether the caller may view a record's profile at all. Admins and Managers
+ * may browse anyone; a plain Employee may only view their own record.
+ */
+export function canViewEmployeeProfile(ctx: {
+  role: string;
+  isSelf: boolean;
+}): boolean {
+  return ctx.role === 'admin' || ctx.role === 'manager' || ctx.isSelf;
 }

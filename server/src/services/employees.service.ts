@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import {
   editableEmployeeFields,
   canViewEmployeeDetail,
+  canViewEmployeeProfile,
 } from '../lib/employee-access.js';
 import {
   toDirectoryEntry,
@@ -59,8 +60,9 @@ export interface DirectoryPage {
   total: number;
 }
 
-/** Searchable, filterable, paginated directory. Basic fields only — visible to
- *  every authenticated user, so no per-viewer gating is needed here. */
+/** Searchable, filterable, paginated directory. Basic fields only. Browsing the
+ *  directory is gated to Admin/Manager at the route (requireRole), so no
+ *  per-viewer gating is needed here. */
 export async function listEmployees(
   query: ListEmployeesQuery,
 ): Promise<DirectoryPage> {
@@ -111,6 +113,12 @@ export async function getEmployee(
 
   const isSelf = target.userId === viewer.userId;
   const isManager = target.manager?.userId === viewer.userId;
+
+  // View gate: Admin/Manager may browse anyone; a plain Employee only themselves.
+  if (!canViewEmployeeProfile({ role: viewer.role, isSelf })) {
+    throw new ForbiddenError('You do not have access to this profile.');
+  }
+
   const includeDetail = canViewEmployeeDetail({
     role: viewer.role,
     isSelf,

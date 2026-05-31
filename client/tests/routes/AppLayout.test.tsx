@@ -48,15 +48,37 @@ describe('AppLayout', () => {
     expect(screen.getByText('user@example.com')).toBeInTheDocument();
   });
 
-  it('shows Directory and My profile links to every role', () => {
+  it('shows the My profile link to every role', () => {
     mockSession.mockReturnValue(sessionFor(Role.Employee));
     render(
       <MemoryRouter>
         <AppLayout />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Directory' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My profile' })).toBeInTheDocument();
+  });
+
+  it('hides the Directory link from employees', () => {
+    mockSession.mockReturnValue(sessionFor(Role.Employee));
+    render(
+      <MemoryRouter>
+        <AppLayout />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('link', { name: 'Directory' })).not.toBeInTheDocument();
+  });
+
+  it('shows the Directory link to managers and admins', () => {
+    for (const role of [Role.Manager, Role.Admin]) {
+      mockSession.mockReturnValue(sessionFor(role));
+      const { unmount } = render(
+        <MemoryRouter>
+          <AppLayout />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole('link', { name: 'Directory' })).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('signs out when the button is clicked', async () => {

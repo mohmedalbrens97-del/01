@@ -18,7 +18,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/setupTests.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['tests/**/*.test.{ts,tsx}'],
     css: false,
     // lib/env.ts validates this at import time; provide it so importing modules
     // that reach env (even transitively) never throws during a test run.

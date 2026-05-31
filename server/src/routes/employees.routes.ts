@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { requireRole } from '../middleware/requireRole.js';
 import {
   listEmployeesHandler,
   getEmployeeHandler,
@@ -8,9 +9,10 @@ import {
 
 export const employeesRouter = Router();
 
-// All employee routes require a valid (non-force-change) session. Field- and
-// record-level authorization is enforced per request inside the service — the
-// directory is visible to every authenticated user, detail and edits are not.
-employeesRouter.get('/', requireAuth, listEmployeesHandler);
+// All employee routes require a valid (non-force-change) session. Browsing the
+// directory is limited to Admin/Manager at the route. Single-profile view and
+// edits stay on requireAuth — the service gates them per request (an Employee
+// may view/edit only their own record; detail fields are limited further).
+employeesRouter.get('/', requireAuth, requireRole('admin', 'manager'), listEmployeesHandler);
 employeesRouter.get('/:id', requireAuth, getEmployeeHandler);
 employeesRouter.patch('/:id', requireAuth, updateEmployeeHandler);

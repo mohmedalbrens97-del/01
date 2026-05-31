@@ -29,6 +29,9 @@ export default function EmployeeProfile() {
     if (getErrorStatus(error) === 404) {
       return <p className="muted-text">Employee not found.</p>;
     }
+    if (getErrorStatus(error) === 403) {
+      return <p className="muted-text">You do not have access to this profile.</p>;
+    }
     return (
       <p className="form-error">
         {isNetworkError(error)

@@ -10,7 +10,9 @@ import { cn } from '@/lib/utils';
 // render their own centered card instead and are NOT wrapped by this layout.
 export function AppLayout() {
   const { data } = useSession();
-  const isAdmin = data?.user.role === Role.Admin;
+  const role = data?.user.role;
+  const isAdmin = role === Role.Admin;
+  const canViewDirectory = isAdmin || role === Role.Manager;
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -32,9 +34,11 @@ export function AppLayout() {
               <NavLink to="/" end className={navLinkClass}>
                 Dashboard
               </NavLink>
-              <NavLink to="/directory" className={navLinkClass}>
-                Directory
-              </NavLink>
+              {canViewDirectory && (
+                <NavLink to="/directory" className={navLinkClass}>
+                  Directory
+                </NavLink>
+              )}
               <NavLink to="/employees/me" className={navLinkClass}>
                 My profile
               </NavLink>

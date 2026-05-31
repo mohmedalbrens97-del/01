@@ -11,12 +11,12 @@ import { useSession } from '@/lib/auth-client';
 
 const mockSession = vi.mocked(useSession);
 
-// Render an admin-gated route and report which destination won.
-function renderGuarded() {
+// Render a gated route (admin-only by default) and report which destination won.
+function renderGuarded(roles: Role[] = [Role.Admin]) {
   return render(
     <MemoryRouter initialEntries={['/admin']}>
       <Routes>
-        <Route element={<RequireRole role={Role.Admin} />}>
+        <Route element={<RequireRole roles={roles} />}>
           <Route path="/admin" element={<div>Admin Area</div>} />
         </Route>
         <Route path="/" element={<div>Home</div>} />
@@ -54,5 +54,17 @@ describe('RequireRole', () => {
     mockSession.mockReturnValue(sessionFor(Role.Admin));
     renderGuarded();
     expect(screen.getByText('Admin Area')).toBeInTheDocument();
+  });
+
+  it('admits any allowed role in a multi-role gate', () => {
+    mockSession.mockReturnValue(sessionFor(Role.Manager));
+    renderGuarded([Role.Admin, Role.Manager]);
+    expect(screen.getByText('Admin Area')).toBeInTheDocument();
+  });
+
+  it('redirects a role outside a multi-role gate to the home page', () => {
+    mockSession.mockReturnValue(sessionFor(Role.Employee));
+    renderGuarded([Role.Admin, Role.Manager]);
+    expect(screen.getByText('Home')).toBeInTheDocument();
   });
 });

@@ -29,13 +29,16 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
 
-          {/* Employee Records — viewable by every authenticated user; the
-              server gates detail fields and edit rights per request. */}
-          <Route path="/directory" element={<Directory />} />
+          {/* Employee Records. Browsing the directory is limited to
+              Admin/Manager; an Employee may still view/edit their own profile
+              (others return 403 from the server, handled by the page). */}
+          <Route element={<RequireRole roles={[Role.Admin, Role.Manager]} />}>
+            <Route path="/directory" element={<Directory />} />
+          </Route>
           <Route path="/employees/:id" element={<EmployeeProfile />} />
           <Route path="/employees/:id/edit" element={<EditEmployee />} />
 
-          <Route element={<RequireRole role={Role.Admin} />}>
+          <Route element={<RequireRole roles={[Role.Admin]} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />
           </Route>
         </Route>
