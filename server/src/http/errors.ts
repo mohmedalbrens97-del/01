@@ -38,6 +38,31 @@ export class EmailTakenError extends AppError {
   }
 }
 
+/** 403 — caller is authenticated but not allowed to perform this action
+ *  (e.g. editing a field outside their split-edit rights, or another user's
+ *  record). Distinct from requireRole's coarse route-level 403. */
+export class ForbiddenError extends AppError {
+  readonly statusCode = 403;
+  readonly body: Record<string, unknown>;
+
+  constructor(message = 'You do not have permission to perform this action.') {
+    super('FORBIDDEN');
+    this.body = { error: 'FORBIDDEN', message };
+  }
+}
+
+/** 404 — the requested record does not exist. Generic on purpose: don't reveal
+ *  whether an id exists to a caller who shouldn't know. */
+export class NotFoundError extends AppError {
+  readonly statusCode = 404;
+  readonly body: Record<string, unknown>;
+
+  constructor(message = 'Not found.') {
+    super('NOT_FOUND');
+    this.body = { error: 'NOT_FOUND', message };
+  }
+}
+
 /** 400 — Better Auth rejected the supplied current password on change. */
 export class InvalidCurrentPasswordError extends AppError {
   readonly statusCode = 400;

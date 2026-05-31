@@ -8,6 +8,7 @@ import { makeForcePasswordChangeGate } from './middleware/forcePasswordChangeGat
 import { errorHandler } from './middleware/errorHandler.js';
 import { accountRouter } from './routes/account.routes.js';
 import { usersRouter } from './routes/users.routes.js';
+import { employeesRouter } from './routes/employees.routes.js';
 
 /**
  * Builds and returns the configured Express app — without binding a port. The
@@ -52,6 +53,7 @@ export function createApp() {
   // Custom API routes (parsed JSON bodies, guarded by requireAuth per-route).
   app.use('/api/account', accountRouter);
   app.use('/api/admin', usersRouter);
+  app.use('/api/employees', employeesRouter);
 
   // Central error handler — mounted last so it catches errors from every route.
   app.use(errorHandler);

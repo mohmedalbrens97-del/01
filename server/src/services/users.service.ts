@@ -51,6 +51,9 @@ export async function createUser(input: CreateUserInput): Promise<CreatedUser> {
           password: hash,
         },
       });
+      // Every account gets a 1:1 HR profile (Phase 2). HR fields are filled in
+      // later — employee edits basic info, Admin sets job fields.
+      await tx.employee.create({ data: { userId: created.id } });
       return created;
     });
   } catch (err) {
