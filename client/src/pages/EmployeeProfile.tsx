@@ -4,10 +4,18 @@ import { useEmployeeProfile } from '@/hooks/useEmployeeProfile';
 import { CONTRACT_TYPE_LABELS, ROLE_LABELS } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // One labeled detail row; renders nothing when there's no value.
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
-  if (children === null || children === undefined || children === '') return null;
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  if (children === null || children === undefined || children === '')
+    return null;
   return (
     <div className="grid grid-cols-3 gap-2 py-2">
       <dt className="muted-text">{label}</dt>
@@ -16,15 +24,45 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
+// Loading placeholder shaped like the profile card: avatar + name/subtitle in
+// the header, then a stack of detail rows.
+function ProfileSkeleton() {
+  return (
+    <div className="space-y-6" role="status" aria-label="Loading profile">
+      <Card className="max-w-2xl">
+        <CardHeader className="flex-row items-center gap-4">
+          <Skeleton className="h-16 w-16 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="divide-y">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="grid grid-cols-3 gap-2 py-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="col-span-2 h-4 w-40" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function EmployeeProfile() {
   const vm = useEmployeeProfile();
 
-  if (vm.status === 'loading') return <p className="muted-text">Loading…</p>;
+  if (vm.status === 'loading') return <ProfileSkeleton />;
   if (vm.status === 'notFound') {
     return <p className="muted-text">Employee not found.</p>;
   }
   if (vm.status === 'forbidden') {
-    return <p className="muted-text">You do not have access to this profile.</p>;
+    return (
+      <p className="muted-text">You do not have access to this profile.</p>
+    );
   }
   if (vm.status === 'error') return <p className="form-error">{vm.message}</p>;
 
@@ -46,7 +84,9 @@ export default function EmployeeProfile() {
             </span>
           )}
           <div className="flex-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{profile.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {profile.name}
+            </h1>
             <p className="muted-text">
               {profile.jobTitle ?? 'No job title'} · {ROLE_LABELS[profile.role]}
             </p>

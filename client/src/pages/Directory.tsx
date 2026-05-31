@@ -11,6 +11,7 @@ import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { TableRowsSkeleton } from '@/components/skeletons';
 
 const columnHelper = createColumnHelper<DirectoryEntry>();
 
@@ -33,7 +34,10 @@ const columns = [
               {info.getValue().charAt(0).toUpperCase()}
             </span>
           )}
-          <Link to={`/employees/${row.id}`} className="font-medium hover:underline">
+          <Link
+            to={`/employees/${row.id}`}
+            className="font-medium hover:underline"
+          >
             {info.getValue()}
           </Link>
         </div>
@@ -99,7 +103,7 @@ export default function Directory() {
       </div>
 
       <div className="overflow-hidden rounded-lg border bg-background">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" aria-busy={vm.isPending}>
           <thead className="border-b bg-muted/40 text-left">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
@@ -118,11 +122,15 @@ export default function Directory() {
           </thead>
           <tbody>
             {vm.isPending ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 muted-text">
-                  Loading…
-                </td>
-              </tr>
+              <TableRowsSkeleton
+                rows={8}
+                columns={[
+                  { width: 'w-32', avatar: true },
+                  { width: 'w-16' },
+                  { width: 'w-24' },
+                  { width: 'w-20' },
+                ]}
+              />
             ) : vm.isError ? (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-6 form-error">
@@ -142,7 +150,10 @@ export default function Directory() {
                 <tr key={row.id} className="border-b last:border-0">
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="px-4 py-2">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
                     </td>
                   ))}
                 </tr>

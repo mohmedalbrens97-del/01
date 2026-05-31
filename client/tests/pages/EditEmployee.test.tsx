@@ -141,7 +141,9 @@ describe('EditEmployee', () => {
     } as unknown as ReturnType<typeof useEmployeeList>);
     renderEdit();
 
-    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: /loading/i }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /save changes/i }),
     ).not.toBeInTheDocument();
@@ -151,6 +153,8 @@ describe('EditEmployee', () => {
     mockEmployee.mockReturnValue(profileResult({ editableFields: [] }));
     renderEdit();
     expect(screen.getByText(/don't have permission/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /save changes/i }),
+    ).not.toBeInTheDocument();
   });
 });
