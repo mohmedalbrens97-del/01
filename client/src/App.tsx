@@ -13,6 +13,8 @@ import Directory from '@/pages/Directory';
 import EmployeeProfile from '@/pages/EmployeeProfile';
 import EditEmployee from '@/pages/EditEmployee';
 import LeaveTypesConfig from '@/pages/LeaveTypesConfig';
+import SubmitLeave from '@/pages/SubmitLeave';
+import MyLeave from '@/pages/MyLeave';
 
 export default function App() {
   return (
@@ -38,6 +40,11 @@ export default function App() {
           </Route>
           <Route path="/employees/:id" element={<EmployeeProfile />} />
           <Route path="/employees/:id/edit" element={<EditEmployee />} />
+
+          {/* Leave Management — self-service (all roles). Approval queue and
+              team calendar arrive in later steps. */}
+          <Route path="/leave/submit" element={<SubmitLeave />} />
+          <Route path="/leave/mine" element={<MyLeave />} />
 
           <Route element={<RequireRole roles={[Role.Admin]} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />

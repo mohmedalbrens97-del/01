@@ -42,6 +42,12 @@ export function AppLayout() {
               <NavLink to="/employees/me" className={navLinkClass}>
                 My profile
               </NavLink>
+              <NavLink to="/leave/mine" className={navLinkClass}>
+                My leave
+              </NavLink>
+              <NavLink to="/leave/submit" className={navLinkClass}>
+                Submit leave
+              </NavLink>
               {isAdmin && (
                 <NavLink to="/admin/create-user" className={navLinkClass}>
                   Create user

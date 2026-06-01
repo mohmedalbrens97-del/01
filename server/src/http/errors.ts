@@ -63,6 +63,32 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** 409 — the request can't proceed because the target is in a conflicting
+ *  state (e.g. cancelling/deciding a request that is no longer pending). */
+export class ConflictError extends AppError {
+  readonly statusCode = 409;
+  readonly body: Record<string, unknown>;
+
+  constructor(message = 'The request conflicts with the current state.') {
+    super('CONFLICT');
+    this.body = { error: 'CONFLICT', message };
+  }
+}
+
+/** 409 — a new leave request overlaps an existing pending/approved one for the
+ *  same employee. Mirrors EmailTakenError's shape. */
+export class LeaveOverlapError extends AppError {
+  readonly statusCode = 409;
+  readonly body = {
+    error: 'LEAVE_OVERLAP',
+    message: 'You already have a request that overlaps these dates.',
+  };
+
+  constructor() {
+    super('LEAVE_OVERLAP');
+  }
+}
+
 /** 400 — Better Auth rejected the supplied current password on change. */
 export class InvalidCurrentPasswordError extends AppError {
   readonly statusCode = 400;

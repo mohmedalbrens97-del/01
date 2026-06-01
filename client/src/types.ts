@@ -152,3 +152,55 @@ export interface UpdateEmployeeInput {
   hireDate?: string | null;
   contractType?: ContractType | null;
 }
+
+// Leave request lifecycle — const-object + union + labels (same pattern as Role).
+// Members mirror the server's LeaveStatus enum (server/prisma/schema.prisma).
+export const LeaveStatus = {
+  Pending: 'pending',
+  Approved: 'approved',
+  Rejected: 'rejected',
+} as const;
+export type LeaveStatus = (typeof LeaveStatus)[keyof typeof LeaveStatus];
+
+export const LEAVE_STATUS_LABELS: Record<LeaveStatus, string> = {
+  [LeaveStatus.Pending]: 'Pending',
+  [LeaveStatus.Approved]: 'Approved',
+  [LeaveStatus.Rejected]: 'Rejected',
+};
+
+// A leave request row. Mirrors the server DTO in server/src/lib/leave-dto.ts.
+// Dates are ISO date strings (YYYY-MM-DD); createdAt is a full ISO timestamp.
+export interface LeaveRequest {
+  id: string;
+  leaveType: { id: string; name: string; color: string | null };
+  startDate: string;
+  endDate: string;
+  workingDays: number;
+  reason: string | null;
+  status: LeaveStatus;
+  createdAt: string;
+}
+
+// Body for POST /api/leaves. employeeId is never sent — the server derives it
+// from the session.
+export interface CreateLeaveInput {
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
+// Query params for GET /api/leaves/mine.
+export interface ListMyLeaveParams {
+  status?: LeaveStatus;
+  page?: number;
+  pageSize?: number;
+}
+
+// Paged response from GET /api/leaves/mine.
+export interface MyLeaveResponse {
+  data: LeaveRequest[];
+  page: number;
+  pageSize: number;
+  total: number;
+}

@@ -140,3 +140,22 @@ export const leaveColorField = z.union([
     .string()
     .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Enter a valid hex color'),
 ]);
+
+// Fragments for the Submit Leave form, mirroring server/src/validation/
+// leaves.schema.ts. Dates come from <input type="date"> as 'YYYY-MM-DD'.
+
+// A required leave date (start/end). Unlike hireDateField, empty is invalid —
+// a request must have both dates.
+export const leaveDateField = z
+  .string()
+  .min(1, 'Required')
+  .refine((v) => !Number.isNaN(Date.parse(v)), 'Enter a valid date');
+
+// Optional reason, capped to match the server (max 500).
+export const leaveReasonField = z
+  .string()
+  .trim()
+  .max(500, 'Reason is too long');
+
+// Leave type selection — a runtime id, so just a non-empty string.
+export const leaveTypeIdField = z.string().min(1, 'Select a leave type');

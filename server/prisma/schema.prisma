@@ -56,6 +56,10 @@ model User {
   // app code creates the Employee row alongside the User.
   employee Employee?
 
+  // Phase 3: leave requests this user has decided on (as approver). The decision
+  // fields land in Step 4; the relation is declared now to keep migrations stable.
+  leaveDecisions LeaveRequest[]
+
   @@map("users")
 }
 
@@ -157,6 +161,9 @@ model Employee {
   manager   Employee?  @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   reports   Employee[] @relation("EmployeeManager")
 
+  // Phase 3: leave requests this employee has submitted.
+  leaveRequests LeaveRequest[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -181,8 +188,52 @@ model LeaveType {
   color             String?
   isActive          Boolean @default(true)
 
+  // Step 2: requests filed against this type. FK is Restrict (see LeaveRequest)
+  // so a type with history cannot be hard-deleted — it is soft-disabled instead.
+  requests LeaveRequest[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("leave_types")
+}
+
+// Request lifecycle states. A fixed set, so a Postgres enum (unlike LeaveType,
+// which is a table because Admin adds categories at runtime).
+enum LeaveStatus {
+  pending
+  approved
+  rejected
+}
+
+// A single leave request. Created pending by the employee (Step 2); a manager or
+// admin decides on it in Step 4 (approver/decisionNote/decidedAt), and approval
+// deducts from a LeaveBalance (Step 3/4). `workingDays` is computed server-side
+// and frozen on the row so later type/calendar changes never rewrite history.
+model LeaveRequest {
+  id          String @id @default(cuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId String
+  // Restrict: keep historical requests resolvable; types are soft-disabled, not deleted.
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  workingDays Int
+  reason      String?
+  status      LeaveStatus @default(pending)
+
+  // Decision fields — written in Step 4, present now to avoid a later migration.
+  approverId   String?
+  approver     User?     @relation(fields: [approverId], references: [id], onDelete: SetNull)
+  decisionNote String?
+  decidedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@map("leave_requests")
 }

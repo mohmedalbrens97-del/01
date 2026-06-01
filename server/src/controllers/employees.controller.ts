@@ -9,6 +9,7 @@ import {
   updateEmployee,
   type Viewer,
 } from '../services/employees.service.js';
+import { z } from 'zod';
 import { ValidationError } from '../http/errors.js';
 
 // requireAuth guarantees req.user is set before these handlers run.
@@ -27,7 +28,7 @@ function idParam(req: Request): string {
 export async function listEmployeesHandler(req: Request, res: Response) {
   const parsed = listEmployeesQuerySchema.safeParse(req.query);
   if (!parsed.success) {
-    throw new ValidationError(parsed.error.flatten().fieldErrors);
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
 
   res.json(await listEmployees(parsed.data));
@@ -42,7 +43,7 @@ export async function getEmployeeHandler(req: Request, res: Response) {
 export async function updateEmployeeHandler(req: Request, res: Response) {
   const parsed = updateEmployeeSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ValidationError(parsed.error.flatten().fieldErrors);
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
 
   res.json(await updateEmployee(viewerOf(req), idParam(req), parsed.data));

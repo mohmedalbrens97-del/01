@@ -59,6 +59,33 @@ export async function createUserViaApi(
   };
 }
 
+// Provisions a fresh user and returns an API context that is signed in AND past
+// the forced password change — ready to call protected endpoints (e.g. leave).
+// Mirrors the create → sign-in → change-password sequence used by the UI specs.
+export async function readyUserContext(
+  adminCtx: APIRequestContext,
+  role: 'admin' | 'manager' | 'employee' = 'employee',
+): Promise<{ ctx: APIRequestContext; user: CreatedUser; password: string }> {
+  const user = await createUserViaApi(adminCtx, role);
+  const password = 'ReadyPass0!1';
+
+  const ctx = await newApiContext();
+  const signIn = await ctx.post('/api/auth/sign-in/email', {
+    data: { email: user.email, password: user.tempPassword },
+  });
+  expect(signIn.ok(), `sign-in failed: ${signIn.status()}`).toBeTruthy();
+
+  const change = await ctx.post('/api/account/change-password', {
+    data: { currentPassword: user.tempPassword, newPassword: password },
+  });
+  expect(
+    change.ok(),
+    `change-password failed: ${change.status()}`,
+  ).toBeTruthy();
+
+  return { ctx, user, password };
+}
+
 // Reads the latest active password-reset token for an email straight from
 // Postgres — the API never returns it (it's only emailed). Runs the
 // server-workspace script so it reuses the server's Prisma client and

@@ -10,6 +10,7 @@ import {
   updateLeaveType,
   deactivateLeaveType,
 } from '../services/leave-types.service.js';
+import { z } from 'zod';
 import { ValidationError } from '../http/errors.js';
 
 // Express types a route param as string | string[]; our routes only ever bind a
@@ -25,7 +26,7 @@ function idParam(req: Request): string {
 export async function listLeaveTypesHandler(req: Request, res: Response) {
   const parsed = listLeaveTypesQuerySchema.safeParse(req.query);
   if (!parsed.success) {
-    throw new ValidationError(parsed.error.flatten().fieldErrors);
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
   const includeInactive =
     parsed.data.all === 'true' && req.user?.role === 'admin';
@@ -36,7 +37,7 @@ export async function listLeaveTypesHandler(req: Request, res: Response) {
 export async function createLeaveTypeHandler(req: Request, res: Response) {
   const parsed = createLeaveTypeSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ValidationError(parsed.error.flatten().fieldErrors);
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
   res.status(201).json(await createLeaveType(parsed.data));
 }
@@ -45,7 +46,7 @@ export async function createLeaveTypeHandler(req: Request, res: Response) {
 export async function updateLeaveTypeHandler(req: Request, res: Response) {
   const parsed = updateLeaveTypeSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ValidationError(parsed.error.flatten().fieldErrors);
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
   res.json(await updateLeaveType(idParam(req), parsed.data));
 }

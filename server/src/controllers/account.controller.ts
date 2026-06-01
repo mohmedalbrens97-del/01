@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { changePasswordSchema } from '../validation/account.schema.js';
 import { changePassword } from '../services/account.service.js';
+import { z } from 'zod';
 import { ValidationError } from '../http/errors.js';
 
 // POST /api/account/change-password — validate the body, then delegate to the
@@ -9,7 +10,7 @@ import { ValidationError } from '../http/errors.js';
 export async function changePasswordHandler(req: Request, res: Response) {
   const parsed = changePasswordSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new ValidationError(parsed.error.flatten().fieldErrors);
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
 
   // requireAuth guarantees req.user; assert for the type-checker.
