@@ -113,3 +113,30 @@ export const contractTypeField = z.enum([
   ContractType.Contract,
   ContractType.Intern,
 ]);
+
+// ── Leave Management (Phase 3) ────────────────────────────────────────────
+// Fragments for the Leave Types config form, mirroring server/src/validation/
+// leave-types.schema.ts. All string-based because the form uses native inputs;
+// the view-model hook coerces them to the API shape on submit.
+
+export const leaveTypeNameField = z
+  .string()
+  .trim()
+  .min(1, 'Name is required')
+  .max(50, 'Name is too long');
+
+// Default annual allowance as typed into a number input (a string here). Whole
+// number of days, capped at a year.
+export const defaultAllocationField = z
+  .string()
+  .trim()
+  .refine((v) => /^\d+$/.test(v), 'Enter a whole number of days')
+  .refine((v) => Number(v) <= 365, 'Too large');
+
+// Optional calendar tint: empty = no color, otherwise a #rgb/#rrggbb hex value.
+export const leaveColorField = z.union([
+  z.literal(''),
+  z
+    .string()
+    .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Enter a valid hex color'),
+]);

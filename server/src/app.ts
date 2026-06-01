@@ -10,6 +10,7 @@ import { accountRouter } from './routes/account.routes.js';
 import { usersRouter } from './routes/users.routes.js';
 import { employeesRouter } from './routes/employees.routes.js';
 import { departmentsRouter } from './routes/departments.routes.js';
+import { leaveTypesRouter } from './routes/leave-types.routes.js';
 
 /**
  * Builds and returns the configured Express app — without binding a port. The
@@ -56,6 +57,7 @@ export function createApp() {
   app.use('/api/admin', usersRouter);
   app.use('/api/employees', employeesRouter);
   app.use('/api/departments', departmentsRouter);
+  app.use('/api/leave-types', leaveTypesRouter);
 
   // Central error handler — mounted last so it catches errors from every route.
   app.use(errorHandler);

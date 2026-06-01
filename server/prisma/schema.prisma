@@ -32,19 +32,19 @@ enum ContractType {
 }
 
 model User {
-  id            String    @id @default(cuid())
+  id            String   @id @default(cuid())
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String   @unique
+  emailVerified Boolean  @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   // Better Auth admin plugin role — constrained to the Role enum
-  role          Role      @default(employee)
-  banned        Boolean   @default(false)
-  banReason     String?
-  banExpires    DateTime?
+  role       Role      @default(employee)
+  banned     Boolean   @default(false)
+  banReason  String?
+  banExpires DateTime?
 
   // HR Portal: force password change on first login / after admin reset
   mustChangePassword Boolean @default(false)
@@ -161,4 +161,28 @@ model Employee {
   updatedAt DateTime @updatedAt
 
   @@map("employees")
+}
+
+// ─────────────────────────────────────────────
+//  Phase 3 — Leave Management
+// ─────────────────────────────────────────────
+
+// Leave categories (Annual, Sick, …). A table rather than a Postgres enum
+// because Admin can add more at runtime from the config panel. Types are
+// soft-disabled via `isActive` instead of deleted, so historical requests and
+// balances that reference a type stay valid (later steps add those relations).
+model LeaveType {
+  id                String  @id @default(cuid())
+  name              String  @unique
+  // Annual days granted by default when a balance is first created for an
+  // employee. Admin can override per employee later.
+  defaultAllocation Int     @default(0)
+  // Optional hex color used to tint events on the team calendar.
+  color             String?
+  isActive          Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("leave_types")
 }

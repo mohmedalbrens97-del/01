@@ -109,6 +109,30 @@ export interface EmployeeListResponse {
   total: number;
 }
 
+// ── Leave Management (Phase 3) ──────────────────────────────────────────────
+
+// Admin-managed leave category (Annual, Sick, …). Mirrors the server DTO in
+// server/src/lib/leave-type-dto.ts. Not a const-object union: the set is
+// dynamic (Admin adds more at runtime), so it's a plain record.
+export interface LeaveType {
+  id: string;
+  name: string;
+  defaultAllocation: number;
+  color: string | null;
+  isActive: boolean;
+}
+
+// Body for POST /api/leave-types. color omitted/null = no calendar tint.
+export interface CreateLeaveTypeInput {
+  name: string;
+  defaultAllocation: number;
+  color?: string | null;
+  isActive?: boolean;
+}
+
+// Body for PATCH /api/leave-types/:id. All optional.
+export type UpdateLeaveTypeInput = Partial<CreateLeaveTypeInput>;
+
 export interface ListEmployeesParams {
   q?: string;
   departmentId?: string;

@@ -12,6 +12,7 @@ import CreateUser from '@/pages/CreateUser';
 import Directory from '@/pages/Directory';
 import EmployeeProfile from '@/pages/EmployeeProfile';
 import EditEmployee from '@/pages/EditEmployee';
+import LeaveTypesConfig from '@/pages/LeaveTypesConfig';
 
 export default function App() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
 
           <Route element={<RequireRole roles={[Role.Admin]} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />
+            <Route path="/admin/leave-types" element={<LeaveTypesConfig />} />
           </Route>
         </Route>
       </Route>

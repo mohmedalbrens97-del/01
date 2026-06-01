@@ -47,6 +47,11 @@ export function AppLayout() {
                   Create user
                 </NavLink>
               )}
+              {isAdmin && (
+                <NavLink to="/admin/leave-types" className={navLinkClass}>
+                  Leave types
+                </NavLink>
+              )}
             </nav>
           </div>
 
