@@ -50,7 +50,30 @@ export const setAllowanceSchema = z
   })
   .strict();
 
+// Approval queue (Step 4) — capped paging, same shape as the directory list.
+export const approvalQueueQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+// Decide a request (Step 4). A rejection must carry a reason; an approval note
+// is optional. `.strict()` rejects unknown keys.
+export const DECISIONS = ['approved', 'rejected'] as const;
+
+export const decideLeaveRequestSchema = z
+  .object({
+    decision: z.enum(DECISIONS),
+    note: z.string().trim().max(500, 'Note is too long').optional(),
+  })
+  .strict()
+  .refine((v) => v.decision !== 'rejected' || !!v.note?.length, {
+    message: 'A reason is required when rejecting',
+    path: ['note'],
+  });
+
 export type CreateLeaveRequestInput = z.infer<typeof createLeaveRequestSchema>;
 export type ListMyLeaveQuery = z.infer<typeof listMyLeaveQuerySchema>;
 export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
 export type SetAllowanceInput = z.infer<typeof setAllowanceSchema>;
+export type ApprovalQueueQuery = z.infer<typeof approvalQueueQuerySchema>;
+export type DecideLeaveRequestInput = z.infer<typeof decideLeaveRequestSchema>;

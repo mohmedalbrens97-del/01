@@ -1,7 +1,11 @@
 import { api } from '@/lib/axios';
 import type {
+  ApprovalQueueParams,
+  ApprovalQueueResponse,
   BalanceResponse,
   CreateLeaveInput,
+  DecideLeaveInput,
+  LeaveApproval,
   LeaveRequest,
   ListMyLeaveParams,
   MyLeaveResponse,
@@ -51,6 +55,29 @@ export async function setAllowance(
 ): Promise<BalanceResponse> {
   const res = await api.patch<BalanceResponse>(
     `/api/leaves/balance/${employeeId}`,
+    input,
+  );
+  return res.data;
+}
+
+// Approvals (Step 4). Manager/admin only — the server scopes the queue by role
+// and manager relationship; no employeeId is sent from the client.
+export async function listApprovalQueue(
+  params: ApprovalQueueParams,
+): Promise<ApprovalQueueResponse> {
+  const res = await api.get<ApprovalQueueResponse>('/api/leaves/approvals', {
+    params,
+  });
+  return res.data;
+}
+
+// Approve or reject a request. A note is required when rejecting.
+export async function decideLeave(
+  id: string,
+  input: DecideLeaveInput,
+): Promise<LeaveApproval> {
+  const res = await api.post<LeaveApproval>(
+    `/api/leaves/${id}/decision`,
     input,
   );
   return res.data;

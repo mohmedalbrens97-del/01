@@ -227,3 +227,41 @@ export interface SetAllowanceInput {
   year: number;
   allocated: number;
 }
+
+// ── Leave Approvals (Phase 3, Step 4) ───────────────────────────────────────
+
+// A decision on a request. Mirrors the server's DECISIONS — the two terminal
+// states a pending request can move to.
+export type LeaveDecision = Extract<
+  LeaveStatus,
+  'approved' | 'rejected'
+>;
+
+// Body for POST /api/leaves/:id/decision. A note is required when rejecting
+// (enforced by the schema), optional when approving.
+export interface DecideLeaveInput {
+  decision: LeaveDecision;
+  note?: string;
+}
+
+// An approval-queue row. Mirrors the server DTO (LeaveApprovalDTO): a leave
+// request plus the requester's identity and the decision fields.
+export interface LeaveApproval extends LeaveRequest {
+  employee: { id: string; name: string; role: Role };
+  decisionNote: string | null;
+  decidedAt: string | null;
+}
+
+// Query params for GET /api/leaves/approvals.
+export interface ApprovalQueueParams {
+  page?: number;
+  pageSize?: number;
+}
+
+// Paged response from GET /api/leaves/approvals.
+export interface ApprovalQueueResponse {
+  data: LeaveApproval[];
+  page: number;
+  pageSize: number;
+  total: number;
+}

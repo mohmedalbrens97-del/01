@@ -1,7 +1,13 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { countWorkingDays } from '../lib/leave-dates.js';
-import { toLeaveRequestDTO, type LeaveRequestDTO } from '../lib/leave-dto.js';
+import {
+  toLeaveRequestDTO,
+  toLeaveApprovalDTO,
+  type LeaveRequestDTO,
+  type LeaveApprovalDTO,
+} from '../lib/leave-dto.js';
+import { canDecideLeaveRequest } from '../lib/leave-access.js';
 import {
   ConflictError,
   ForbiddenError,
@@ -13,6 +19,8 @@ import type { Viewer } from './employees.service.js';
 import type {
   CreateLeaveRequestInput,
   ListMyLeaveQuery,
+  ApprovalQueueQuery,
+  DecideLeaveRequestInput,
 } from '../validation/leaves.schema.js';
 
 // Selection shared by every read — the leaveType fields the DTO needs, nothing
@@ -27,6 +35,25 @@ const leaveSelect = {
   status: true,
   createdAt: true,
   leaveType: { select: { id: true, name: true, color: true } },
+} satisfies Prisma.LeaveRequestSelect;
+
+// Approval-queue / decision reads add the requester's identity and the decision
+// columns to the base selection — still an allowlist (no auth/internal fields).
+const approvalSelect = {
+  id: true,
+  employeeId: true,
+  startDate: true,
+  endDate: true,
+  workingDays: true,
+  reason: true,
+  status: true,
+  createdAt: true,
+  decisionNote: true,
+  decidedAt: true,
+  leaveType: { select: { id: true, name: true, color: true } },
+  employee: {
+    select: { id: true, user: { select: { name: true, role: true } } },
+  },
 } satisfies Prisma.LeaveRequestSelect;
 
 // Statuses that "occupy" a date range for overlap purposes. A rejected request
@@ -150,4 +177,143 @@ export async function cancelLeaveRequest(
   }
 
   await prisma.leaveRequest.delete({ where: { id } });
+}
+
+export interface ApprovalQueuePage {
+  data: LeaveApprovalDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+/** Pending requests the caller may act on, oldest-first (longest-waiting at the
+ *  top). An admin sees every pending request; a manager sees only their direct
+ *  reports who are employees — a manager's own request and other managers'
+ *  requests are admin-only, so they never appear here. */
+export async function listApprovalQueue(
+  viewer: Viewer,
+  query: ApprovalQueueQuery,
+): Promise<ApprovalQueuePage> {
+  const { page, pageSize } = query;
+
+  const where: Prisma.LeaveRequestWhereInput = { status: 'pending' };
+  if (viewer.role !== 'admin') {
+    const self = await prisma.employee.findUnique({
+      where: { userId: viewer.userId },
+      select: { id: true },
+    });
+    if (!self) throw new ForbiddenError('You do not have an employee profile.');
+    where.employee = { managerId: self.id, user: { role: 'employee' } };
+  }
+
+  const [rows, total] = await prisma.$transaction([
+    prisma.leaveRequest.findMany({
+      where,
+      select: approvalSelect,
+      orderBy: { createdAt: 'asc' },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.leaveRequest.count({ where }),
+  ]);
+
+  return { data: rows.map(toLeaveApprovalDTO), page, pageSize, total };
+}
+
+/** Approve or reject a pending request. Enforces record-level authority
+ *  (canDecideLeaveRequest) on top of the route's manager/admin role gate, then
+ *  flips the status — and, on approval, deducts the frozen working-days from the
+ *  matching year/type balance — inside one transaction. The guarded updateMany
+ *  makes a concurrent double-decision a 409 (and prevents a double deduction). */
+export async function decideLeaveRequest(
+  viewer: Viewer,
+  id: string,
+  input: DecideLeaveRequestInput,
+): Promise<LeaveApprovalDTO> {
+  // The viewer's own employee id — for the manager-relationship and self checks.
+  // An admin may have no employee profile; that's allowed (stays null).
+  const viewerEmployee = await prisma.employee.findUnique({
+    where: { userId: viewer.userId },
+    select: { id: true },
+  });
+
+  const request = await prisma.leaveRequest.findUnique({
+    where: { id },
+    select: {
+      employeeId: true,
+      leaveTypeId: true,
+      startDate: true,
+      workingDays: true,
+      employee: {
+        select: {
+          managerId: true,
+          userId: true,
+          user: { select: { role: true } },
+        },
+      },
+      leaveType: { select: { defaultAllocation: true } },
+    },
+  });
+  if (!request) throw new NotFoundError('Leave request not found.');
+
+  const isOwner = request.employee.userId === viewer.userId;
+  const isManagerOfRequester =
+    viewerEmployee != null && request.employee.managerId === viewerEmployee.id;
+
+  if (
+    !canDecideLeaveRequest({
+      role: viewer.role,
+      isOwner,
+      requesterRole: request.employee.user.role,
+      isManagerOfRequester,
+    })
+  ) {
+    throw new ForbiddenError('You cannot decide this leave request.');
+  }
+
+  // Leave is deducted from the balance of the year it starts in.
+  const year = request.startDate.getUTCFullYear();
+
+  await prisma.$transaction(async (tx) => {
+    const flip = await tx.leaveRequest.updateMany({
+      where: { id, status: 'pending' },
+      data: {
+        status: input.decision,
+        approverId: viewer.userId,
+        decisionNote: input.note ?? null,
+        decidedAt: new Date(),
+      },
+    });
+    if (flip.count === 0) {
+      throw new ConflictError('This request has already been decided.');
+    }
+
+    if (input.decision === 'approved') {
+      // The balance row may not exist yet (never read, never set) — seed it from
+      // the type default. Negative `available` is allowed by product decision.
+      await tx.leaveBalance.upsert({
+        where: {
+          employeeId_leaveTypeId_year: {
+            employeeId: request.employeeId,
+            leaveTypeId: request.leaveTypeId,
+            year,
+          },
+        },
+        create: {
+          employeeId: request.employeeId,
+          leaveTypeId: request.leaveTypeId,
+          year,
+          allocated: request.leaveType.defaultAllocation,
+          used: request.workingDays,
+        },
+        update: { used: { increment: request.workingDays } },
+      });
+    }
+  });
+
+  const decided = await prisma.leaveRequest.findUniqueOrThrow({
+    where: { id },
+    select: approvalSelect,
+  });
+  return toLeaveApprovalDTO(decided);
 }

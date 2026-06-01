@@ -52,3 +52,32 @@ export function toLeaveRequestDTO(row: LeaveRequestWithType): LeaveRequestDTO {
     createdAt: row.createdAt.toISOString(),
   };
 }
+
+// Output shape for the approval queue and decision responses (Step 4). Extends
+// the request DTO with the requester's identity (so a manager/admin can see who
+// filed it — and the role, since an admin also sees managers' requests) plus the
+// decision fields. Still an allowlist: no auth/internal columns leak.
+export interface LeaveApprovalDTO extends LeaveRequestDTO {
+  employee: { id: string; name: string; role: string };
+  decisionNote: string | null;
+  decidedAt: string | null;
+}
+
+type LeaveApprovalRow = LeaveRequestWithType & {
+  decisionNote: string | null;
+  decidedAt: Date | null;
+  employee: { id: string; user: { name: string; role: string } };
+};
+
+export function toLeaveApprovalDTO(row: LeaveApprovalRow): LeaveApprovalDTO {
+  return {
+    ...toLeaveRequestDTO(row),
+    employee: {
+      id: row.employee.id,
+      name: row.employee.user.name,
+      role: row.employee.user.role,
+    },
+    decisionNote: row.decisionNote,
+    decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
+  };
+}

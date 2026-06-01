@@ -8,6 +8,8 @@ import {
   getMyBalanceHandler,
   getEmployeeBalanceHandler,
   setAllowanceHandler,
+  listApprovalQueueHandler,
+  decideLeaveHandler,
 } from '../controllers/leaves.controller.js';
 
 export const leavesRouter = Router();
@@ -29,6 +31,22 @@ leavesRouter.patch(
   requireAuth,
   requireRole('admin'),
   setAllowanceHandler,
+);
+
+// Approvals (Step 4). Both are manager/admin at the route; the decide endpoint
+// additionally enforces record-level authority (approver↔requester) in the
+// service. /approvals is a literal path, declared before the :id catch-all.
+leavesRouter.get(
+  '/approvals',
+  requireAuth,
+  requireRole('manager', 'admin'),
+  listApprovalQueueHandler,
+);
+leavesRouter.post(
+  '/:id/decision',
+  requireAuth,
+  requireRole('manager', 'admin'),
+  decideLeaveHandler,
 );
 
 // Keep the catch-all :id param route last so it can't shadow /balance above.

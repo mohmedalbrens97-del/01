@@ -159,3 +159,12 @@ export const leaveReasonField = z
 
 // Leave type selection — a runtime id, so just a non-empty string.
 export const leaveTypeIdField = z.string().min(1, 'Select a leave type');
+
+// Rejection reason on the Approval Queue (Step 4). Required when rejecting
+// (approval note is optional and not collected by the UI), capped to match the
+// server (max 500).
+export const leaveDecisionNoteField = z
+  .string()
+  .trim()
+  .min(1, 'A reason is required')
+  .max(500, 'Reason is too long');

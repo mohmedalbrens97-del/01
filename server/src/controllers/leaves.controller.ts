@@ -7,6 +7,8 @@ import {
   createLeaveRequest,
   listMyLeaveRequests,
   cancelLeaveRequest,
+  listApprovalQueue,
+  decideLeaveRequest,
 } from '../services/leaves.service.js';
 import {
   getBalances,
@@ -15,6 +17,8 @@ import {
 import {
   balanceQuerySchema,
   setAllowanceSchema,
+  approvalQueueQuerySchema,
+  decideLeaveRequestSchema,
 } from '../validation/leaves.schema.js';
 import type { Viewer } from '../services/employees.service.js';
 import { z } from 'zod';
@@ -52,6 +56,26 @@ export async function listMyLeaveHandler(req: Request, res: Response) {
 export async function cancelLeaveHandler(req: Request, res: Response) {
   await cancelLeaveRequest(viewerOf(req), idParam(req));
   res.status(204).end();
+}
+
+// GET /api/leaves/approvals — pending requests the caller (manager/admin) may
+// act on. The service scopes the set by role + manager relationship.
+export async function listApprovalQueueHandler(req: Request, res: Response) {
+  const parsed = approvalQueueQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+  res.json(await listApprovalQueue(viewerOf(req), parsed.data));
+}
+
+// POST /api/leaves/:id/decision — approve/reject a request. Record-level authz
+// (approver↔requester) is enforced in the service, beyond the route role gate.
+export async function decideLeaveHandler(req: Request, res: Response) {
+  const parsed = decideLeaveRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+  res.json(await decideLeaveRequest(viewerOf(req), idParam(req), parsed.data));
 }
 
 // Express binds :employeeId as the param on the balance routes.

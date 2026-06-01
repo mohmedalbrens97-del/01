@@ -15,6 +15,7 @@ import EditEmployee from '@/pages/EditEmployee';
 import LeaveTypesConfig from '@/pages/LeaveTypesConfig';
 import SubmitLeave from '@/pages/SubmitLeave';
 import MyLeave from '@/pages/MyLeave';
+import ApprovalQueue from '@/pages/ApprovalQueue';
 import LeaveBalance from '@/pages/LeaveBalance';
 
 export default function App() {
@@ -42,10 +43,15 @@ export default function App() {
           <Route path="/employees/:id" element={<EmployeeProfile />} />
           <Route path="/employees/:id/edit" element={<EditEmployee />} />
 
-          {/* Leave Management — self-service (all roles). Approval queue and
-              team calendar arrive in later steps. */}
+          {/* Leave Management — self-service (all roles). Team calendar
+              arrives in a later step. */}
           <Route path="/leave/submit" element={<SubmitLeave />} />
           <Route path="/leave/mine" element={<MyLeave />} />
+          {/* Approval queue — manager/admin at the route; the decide endpoint
+              additionally enforces record-level authority on the server. */}
+          <Route element={<RequireRole roles={[Role.Admin, Role.Manager]} />}>
+            <Route path="/leave/approvals" element={<ApprovalQueue />} />
+          </Route>
           {/* Own balance (all roles); a named employee's balance is gated by the
               server (self / their manager / admin) — the page shows forbidden. */}
           <Route path="/leave/balance" element={<LeaveBalance />} />

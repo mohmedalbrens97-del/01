@@ -5,9 +5,13 @@ import {
   cancelLeave,
   getLeaveBalance,
   setAllowance,
+  listApprovalQueue,
+  decideLeave,
 } from '@/api/leaves';
 import type {
+  ApprovalQueueParams,
   CreateLeaveInput,
+  DecideLeaveInput,
   ListMyLeaveParams,
   SetAllowanceInput,
 } from '@/types';
@@ -56,5 +60,28 @@ export function useSetAllowance(employeeId: string) {
     mutationFn: (input: SetAllowanceInput) => setAllowance(employeeId, input),
     onSuccess: () =>
       void queryClient.invalidateQueries({ queryKey: ['leaves', 'balance'] }),
+  });
+}
+
+// Pending requests the caller may act on (manager/admin). Each page variant
+// caches separately.
+export function useApprovalQueue(params: ApprovalQueueParams) {
+  return useQuery({
+    queryKey: ['leaves', 'approvals', params],
+    queryFn: () => listApprovalQueue(params),
+  });
+}
+
+// Approve/reject a request; invalidates the whole 'leaves' key so the queue,
+// the requester's history, and balance views all refetch. onSettled (not just
+// onSuccess) so a 409 — someone else decided first — also refreshes the now-
+// stale queue.
+export function useDecideLeave() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: DecideLeaveInput }) =>
+      decideLeave(id, input),
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: ['leaves'] }),
   });
 }

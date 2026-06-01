@@ -48,6 +48,11 @@ export function AppLayout() {
               <NavLink to="/leave/submit" className={navLinkClass}>
                 Submit leave
               </NavLink>
+              {canViewDirectory && (
+                <NavLink to="/leave/approvals" className={navLinkClass}>
+                  Approvals
+                </NavLink>
+              )}
               <NavLink to="/leave/balance" className={navLinkClass}>
                 My balance
               </NavLink>

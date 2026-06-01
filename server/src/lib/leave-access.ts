@@ -19,3 +19,32 @@ export interface LeaveViewContext {
 export function canViewLeaveRequest(ctx: LeaveViewContext): boolean {
   return ctx.role === 'admin' || ctx.isOwner || ctx.isManagerOfRequester === true;
 }
+
+export interface LeaveDecisionContext {
+  // The viewer's role.
+  role: string;
+  // Is the viewer the employee who filed the request? Nobody decides their own.
+  isOwner: boolean;
+  // The role of the person who filed the request.
+  requesterRole: string;
+  // Is the viewer the requester's direct manager?
+  isManagerOfRequester: boolean;
+}
+
+/**
+ * Who may DECIDE (approve/reject) a leave request:
+ *  - An employee's request → their direct manager OR any admin.
+ *  - A manager's own request → an admin only (not a peer manager).
+ *  - An admin's own request → another admin.
+ *  - Nobody decides their own request.
+ * The route still requires the manager/admin role; this is the record-level
+ * check that requireRole cannot express.
+ */
+export function canDecideLeaveRequest(ctx: LeaveDecisionContext): boolean {
+  if (ctx.isOwner) return false;
+  if (ctx.role === 'admin') return true;
+  if (ctx.role === 'manager') {
+    return ctx.requesterRole === 'employee' && ctx.isManagerOfRequester;
+  }
+  return false;
+}
