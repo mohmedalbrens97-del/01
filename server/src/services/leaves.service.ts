@@ -4,8 +4,10 @@ import { countWorkingDays } from '../lib/leave-dates.js';
 import {
   toLeaveRequestDTO,
   toLeaveApprovalDTO,
+  toTeamCalendarEventDTO,
   type LeaveRequestDTO,
   type LeaveApprovalDTO,
+  type TeamCalendarEventDTO,
 } from '../lib/leave-dto.js';
 import { canDecideLeaveRequest } from '../lib/leave-access.js';
 import {
@@ -21,6 +23,7 @@ import type {
   ListMyLeaveQuery,
   ApprovalQueueQuery,
   DecideLeaveRequestInput,
+  TeamCalendarQuery,
 } from '../validation/leaves.schema.js';
 
 // Selection shared by every read — the leaveType fields the DTO needs, nothing
@@ -54,6 +57,17 @@ const approvalSelect = {
   employee: {
     select: { id: true, user: { select: { name: true, role: true } } },
   },
+} satisfies Prisma.LeaveRequestSelect;
+
+// Team calendar (Step 5). Public to all roles, so the narrowest selection: the
+// requester's name + the leave type — no reason/role/decision columns leak.
+const calendarSelect = {
+  id: true,
+  startDate: true,
+  endDate: true,
+  workingDays: true,
+  leaveType: { select: { id: true, name: true, color: true } },
+  employee: { select: { id: true, user: { select: { name: true } } } },
 } satisfies Prisma.LeaveRequestSelect;
 
 // Statuses that "occupy" a date range for overlap purposes. A rejected request
@@ -316,4 +330,24 @@ export async function decideLeaveRequest(
     select: approvalSelect,
   });
   return toLeaveApprovalDTO(decided);
+}
+
+/** Approved absences overlapping the [from, to] window, for the team calendar.
+ *  Visible to every role — by product decision this is a company-wide view, so
+ *  there is no per-record authz scoping; the narrow DTO (name + type only) is
+ *  the privacy boundary. A request overlaps the window iff startDate <= to AND
+ *  endDate >= from. The schema's range cap bounds the result set. */
+export async function listTeamCalendar(
+  query: TeamCalendarQuery,
+): Promise<TeamCalendarEventDTO[]> {
+  const rows = await prisma.leaveRequest.findMany({
+    where: {
+      status: 'approved',
+      startDate: { lte: query.to },
+      endDate: { gte: query.from },
+    },
+    select: calendarSelect,
+    orderBy: { startDate: 'asc' },
+  });
+  return rows.map(toTeamCalendarEventDTO);
 }

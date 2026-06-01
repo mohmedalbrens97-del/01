@@ -71,9 +71,31 @@ export const decideLeaveRequestSchema = z
     path: ['note'],
   });
 
+// GET /api/leaves/calendar (Step 5) — the visible window for the team calendar.
+// Both bounds are required; the service returns approved requests overlapping
+// [from, to]. The range cap bounds the result set (the pagination-cap equivalent
+// for a date-ranged read) so a hand-crafted request can't scan the whole table.
+const MAX_CALENDAR_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
+
+export const teamCalendarQuerySchema = z
+  .object({
+    from: z.coerce.date({ message: 'Enter a valid start date' }),
+    to: z.coerce.date({ message: 'Enter a valid end date' }),
+  })
+  .strict()
+  .refine((v) => v.from <= v.to, {
+    message: 'End date cannot be before the start date',
+    path: ['to'],
+  })
+  .refine((v) => v.to.getTime() - v.from.getTime() <= MAX_CALENDAR_RANGE_MS, {
+    message: 'Date range is too large',
+    path: ['to'],
+  });
+
 export type CreateLeaveRequestInput = z.infer<typeof createLeaveRequestSchema>;
 export type ListMyLeaveQuery = z.infer<typeof listMyLeaveQuerySchema>;
 export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
 export type SetAllowanceInput = z.infer<typeof setAllowanceSchema>;
 export type ApprovalQueueQuery = z.infer<typeof approvalQueueQuerySchema>;
 export type DecideLeaveRequestInput = z.infer<typeof decideLeaveRequestSchema>;
+export type TeamCalendarQuery = z.infer<typeof teamCalendarQuerySchema>;

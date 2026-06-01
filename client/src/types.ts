@@ -265,3 +265,25 @@ export interface ApprovalQueueResponse {
   pageSize: number;
   total: number;
 }
+
+// ── Team Calendar (Phase 3, Step 5) ─────────────────────────────────────────
+
+// A company-wide approved absence shown on the team calendar. Mirrors the server
+// DTO (TeamCalendarEventDTO): the requester's name + the leave type only —
+// deliberately no reason/role/decision fields, since the calendar is visible to
+// all roles. Dates are ISO date strings (YYYY-MM-DD); endDate is inclusive.
+export interface TeamCalendarEvent {
+  id: string;
+  employee: { id: string; name: string };
+  leaveType: { id: string; name: string; color: string | null };
+  startDate: string;
+  endDate: string;
+  workingDays: number;
+}
+
+// Response from GET /api/leaves/calendar. Echoes the requested window.
+export interface TeamCalendarResponse {
+  from: string;
+  to: string;
+  events: TeamCalendarEvent[];
+}

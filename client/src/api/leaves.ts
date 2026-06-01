@@ -10,6 +10,7 @@ import type {
   ListMyLeaveParams,
   MyLeaveResponse,
   SetAllowanceInput,
+  TeamCalendarResponse,
 } from '@/types';
 
 // Self-service leave requests (Phase 3, Step 2). The server scopes every call to
@@ -80,5 +81,17 @@ export async function decideLeave(
     `/api/leaves/${id}/decision`,
     input,
   );
+  return res.data;
+}
+
+// Team calendar (Step 5). All approved absences company-wide overlapping the
+// [from, to] window (ISO YYYY-MM-DD). Visible to every role.
+export async function listTeamCalendar(
+  from: string,
+  to: string,
+): Promise<TeamCalendarResponse> {
+  const res = await api.get<TeamCalendarResponse>('/api/leaves/calendar', {
+    params: { from, to },
+  });
   return res.data;
 }

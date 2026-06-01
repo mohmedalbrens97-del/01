@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   createLeave,
   listMyLeave,
@@ -7,6 +12,7 @@ import {
   setAllowance,
   listApprovalQueue,
   decideLeave,
+  listTeamCalendar,
 } from '@/api/leaves';
 import type {
   ApprovalQueueParams,
@@ -83,5 +89,18 @@ export function useDecideLeave() {
       decideLeave(id, input),
     onSettled: () =>
       void queryClient.invalidateQueries({ queryKey: ['leaves'] }),
+  });
+}
+
+// Company-wide approved absences in the [from, to] window, for the team
+// calendar. Each window caches separately; keepPreviousData holds the current
+// month on screen while the next month loads (no skeleton flash on navigation).
+// The create/decide mutations invalidate the whole 'leaves' key, so an approval
+// refreshes the calendar too.
+export function useTeamCalendar(from: string, to: string) {
+  return useQuery({
+    queryKey: ['leaves', 'calendar', from, to],
+    queryFn: () => listTeamCalendar(from, to),
+    placeholderData: keepPreviousData,
   });
 }

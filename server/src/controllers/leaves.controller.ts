@@ -9,6 +9,7 @@ import {
   cancelLeaveRequest,
   listApprovalQueue,
   decideLeaveRequest,
+  listTeamCalendar,
 } from '../services/leaves.service.js';
 import {
   getBalances,
@@ -19,6 +20,7 @@ import {
   setAllowanceSchema,
   approvalQueueQuerySchema,
   decideLeaveRequestSchema,
+  teamCalendarQuerySchema,
 } from '../validation/leaves.schema.js';
 import type { Viewer } from '../services/employees.service.js';
 import { z } from 'zod';
@@ -76,6 +78,23 @@ export async function decideLeaveHandler(req: Request, res: Response) {
     throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
   res.json(await decideLeaveRequest(viewerOf(req), idParam(req), parsed.data));
+}
+
+// GET /api/leaves/calendar — all approved absences overlapping the [from, to]
+// window, for the company-wide team calendar (all roles). The narrow DTO
+// (name + leave type only) is the privacy boundary; the response echoes the
+// requested window as ISO dates.
+export async function listTeamCalendarHandler(req: Request, res: Response) {
+  const parsed = teamCalendarQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+  const events = await listTeamCalendar(parsed.data);
+  res.json({
+    from: parsed.data.from.toISOString().slice(0, 10),
+    to: parsed.data.to.toISOString().slice(0, 10),
+    events,
+  });
 }
 
 // Express binds :employeeId as the param on the balance routes.

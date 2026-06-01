@@ -10,6 +10,7 @@ import {
   setAllowanceHandler,
   listApprovalQueueHandler,
   decideLeaveHandler,
+  listTeamCalendarHandler,
 } from '../controllers/leaves.controller.js';
 
 export const leavesRouter = Router();
@@ -48,6 +49,11 @@ leavesRouter.post(
   requireRole('manager', 'admin'),
   decideLeaveHandler,
 );
+
+// Team calendar (Step 5). All authenticated roles may view company-wide approved
+// absences; the narrow DTO is the privacy boundary. A literal path, declared
+// before the trailing :id catch-all so it isn't shadowed.
+leavesRouter.get('/calendar', requireAuth, listTeamCalendarHandler);
 
 // Keep the catch-all :id param route last so it can't shadow /balance above.
 leavesRouter.delete('/:id', requireAuth, cancelLeaveHandler);

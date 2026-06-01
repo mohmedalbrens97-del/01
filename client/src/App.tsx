@@ -17,6 +17,7 @@ import SubmitLeave from '@/pages/SubmitLeave';
 import MyLeave from '@/pages/MyLeave';
 import ApprovalQueue from '@/pages/ApprovalQueue';
 import LeaveBalance from '@/pages/LeaveBalance';
+import TeamCalendar from '@/pages/TeamCalendar';
 
 export default function App() {
   return (
@@ -43,10 +44,12 @@ export default function App() {
           <Route path="/employees/:id" element={<EmployeeProfile />} />
           <Route path="/employees/:id/edit" element={<EditEmployee />} />
 
-          {/* Leave Management — self-service (all roles). Team calendar
-              arrives in a later step. */}
+          {/* Leave Management — self-service (all roles). */}
           <Route path="/leave/submit" element={<SubmitLeave />} />
           <Route path="/leave/mine" element={<MyLeave />} />
+          {/* Team calendar — company-wide approved absences, visible to all
+              roles (the server returns a name + type only). */}
+          <Route path="/leave/calendar" element={<TeamCalendar />} />
           {/* Approval queue — manager/admin at the route; the decide endpoint
               additionally enforces record-level authority on the server. */}
           <Route element={<RequireRole roles={[Role.Admin, Role.Manager]} />}>

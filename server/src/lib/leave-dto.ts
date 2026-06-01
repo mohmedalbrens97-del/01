@@ -81,3 +81,43 @@ export function toLeaveApprovalDTO(row: LeaveApprovalRow): LeaveApprovalDTO {
     decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
   };
 }
+
+// Output shape for the team calendar (Step 5) — a company-wide list of approved
+// absences that is "visible to all roles". This is deliberately the narrowest of
+// the three DTOs: the requester's NAME and the leave TYPE only. No `reason` (it
+// can be sensitive), no role, no decision/internal columns — the allowlist is
+// the privacy boundary for a view everyone can see. Dates are ISO date strings
+// (YYYY-MM-DD); `endDate` is inclusive (the absence's last day).
+export interface TeamCalendarEventDTO {
+  id: string;
+  employee: { id: string; name: string };
+  leaveType: { id: string; name: string; color: string | null };
+  startDate: string;
+  endDate: string;
+  workingDays: number;
+}
+
+type TeamCalendarRow = Pick<
+  LeaveRequest,
+  'id' | 'startDate' | 'endDate' | 'workingDays'
+> & {
+  leaveType: Pick<LeaveType, 'id' | 'name' | 'color'>;
+  employee: { id: string; user: { name: string } };
+};
+
+export function toTeamCalendarEventDTO(
+  row: TeamCalendarRow,
+): TeamCalendarEventDTO {
+  return {
+    id: row.id,
+    employee: { id: row.employee.id, name: row.employee.user.name },
+    leaveType: {
+      id: row.leaveType.id,
+      name: row.leaveType.name,
+      color: row.leaveType.color,
+    },
+    startDate: toDateString(row.startDate),
+    endDate: toDateString(row.endDate),
+    workingDays: row.workingDays,
+  };
+}
