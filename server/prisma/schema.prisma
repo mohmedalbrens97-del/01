@@ -163,6 +163,8 @@ model Employee {
 
   // Phase 3: leave requests this employee has submitted.
   leaveRequests LeaveRequest[]
+  // Phase 3 (Step 3): per-year, per-type leave balances.
+  leaveBalances LeaveBalance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -191,6 +193,8 @@ model LeaveType {
   // Step 2: requests filed against this type. FK is Restrict (see LeaveRequest)
   // so a type with history cannot be hard-deleted — it is soft-disabled instead.
   requests LeaveRequest[]
+  // Step 3: per-employee, per-year balances for this type.
+  balances LeaveBalance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -236,4 +240,27 @@ model LeaveRequest {
   @@index([employeeId])
   @@index([status])
   @@map("leave_requests")
+}
+
+// Per-employee, per-year, per-type leave allowance. `allocated` is granted (lazily
+// seeded from LeaveType.defaultAllocation, overridable by an Admin); `used` is
+// system-controlled and deducted on approval (Step 4) inside a transaction.
+// available = allocated - used (computed in the DTO, not stored). One row per
+// (employee, type, year) — the unique key the lazy upsert and deduct key on.
+model LeaveBalance {
+  id          String @id @default(cuid())
+  employeeId  String
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId String
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+
+  year      Int
+  allocated Int
+  used      Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([employeeId, leaveTypeId, year])
+  @@map("leave_balances")
 }

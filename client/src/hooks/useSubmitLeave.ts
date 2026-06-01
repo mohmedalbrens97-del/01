@@ -4,18 +4,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useLeaveTypeList } from '@/hooks/useLeaveTypes';
-import { useCreateLeave } from '@/hooks/useLeaves';
+import { useCreateLeave, useLeaveBalance } from '@/hooks/useLeaves';
 import {
   leaveTypeIdField,
   leaveDateField,
   leaveReasonField,
 } from '@/lib/validation';
-import { getErrorCode, isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
-import type {
-  UseFormRegister,
-  FieldErrors,
-} from 'react-hook-form';
-import type { LeaveType } from '@/types';
+import {
+  getErrorCode,
+  isNetworkError,
+  NETWORK_ERROR_MESSAGE,
+} from '@/lib/api-error';
+import type { UseFormRegister, FieldErrors } from 'react-hook-form';
+import type { LeaveType, LeaveBalance } from '@/types';
 
 // Form values are strings (native inputs). The cross-field rule mirrors the
 // server: end cannot precede start. 'YYYY-MM-DD' strings compare correctly.
@@ -46,6 +47,9 @@ export type SubmitLeaveViewModel =
   | {
       status: 'ready';
       leaveTypes: LeaveType[];
+      // Own current-year balances, shown as a remaining-days summary. Empty
+      // until the balance query resolves (the form is usable regardless).
+      balances: LeaveBalance[];
       register: UseFormRegister<SubmitLeaveValues>;
       errors: FieldErrors<SubmitLeaveValues>;
       onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
@@ -58,6 +62,7 @@ export type SubmitLeaveViewModel =
 export function useSubmitLeave(): SubmitLeaveViewModel {
   const navigate = useNavigate();
   const typesQuery = useLeaveTypeList(); // active types only
+  const balanceQuery = useLeaveBalance(); // own, current year
   const createMutation = useCreateLeave();
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -97,7 +102,9 @@ export function useSubmitLeave(): SubmitLeaveViewModel {
           if (code === 'VALIDATION_ERROR') {
             // The only server-side validation the client can't pre-check is the
             // type being inactive/missing.
-            setError('leaveTypeId', { message: 'Select an active leave type.' });
+            setError('leaveTypeId', {
+              message: 'Select an active leave type.',
+            });
             return;
           }
           setFormError('Could not submit your request. Please try again.');
@@ -119,6 +126,7 @@ export function useSubmitLeave(): SubmitLeaveViewModel {
   return {
     status: 'ready',
     leaveTypes: typesQuery.data,
+    balances: balanceQuery.data?.balances ?? [],
     register,
     errors,
     onSubmit,

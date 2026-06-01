@@ -1,9 +1,11 @@
 import { api } from '@/lib/axios';
 import type {
+  BalanceResponse,
   CreateLeaveInput,
   LeaveRequest,
   ListMyLeaveParams,
   MyLeaveResponse,
+  SetAllowanceInput,
 } from '@/types';
 
 // Self-service leave requests (Phase 3, Step 2). The server scopes every call to
@@ -24,4 +26,32 @@ export async function listMyLeave(
 
 export async function cancelLeave(id: string): Promise<void> {
   await api.delete(`/api/leaves/${id}`);
+}
+
+// Balances (Step 3). Omit employeeId for the caller's own; year defaults to the
+// current year server-side when omitted.
+export async function getLeaveBalance(
+  employeeId?: string,
+  year?: number,
+): Promise<BalanceResponse> {
+  const path = employeeId
+    ? `/api/leaves/balance/${employeeId}`
+    : '/api/leaves/balance';
+  const res = await api.get<BalanceResponse>(path, {
+    params: year ? { year } : undefined,
+  });
+  return res.data;
+}
+
+// Admin-only: set an employee's allocation for a type/year. Returns the
+// refreshed balance list.
+export async function setAllowance(
+  employeeId: string,
+  input: SetAllowanceInput,
+): Promise<BalanceResponse> {
+  const res = await api.patch<BalanceResponse>(
+    `/api/leaves/balance/${employeeId}`,
+    input,
+  );
+  return res.data;
 }

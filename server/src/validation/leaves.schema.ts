@@ -31,5 +31,26 @@ export const listMyLeaveQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+// GET balance query. `year` omitted ⇒ the service defaults to the current year.
+export const balanceQuerySchema = z.object({
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+});
+
+// PATCH balance (admin). Sets the granted days for one type/year. The
+// current-year-only restriction is enforced in the service (it needs the clock).
+export const setAllowanceSchema = z
+  .object({
+    leaveTypeId: z.string().trim().min(1, 'Select a leave type'),
+    year: z.coerce.number().int().min(2000).max(2100),
+    allocated: z.coerce
+      .number()
+      .int('Use whole days')
+      .min(0, 'Cannot be negative')
+      .max(365, 'Too large'),
+  })
+  .strict();
+
 export type CreateLeaveRequestInput = z.infer<typeof createLeaveRequestSchema>;
 export type ListMyLeaveQuery = z.infer<typeof listMyLeaveQuerySchema>;
+export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
+export type SetAllowanceInput = z.infer<typeof setAllowanceSchema>;

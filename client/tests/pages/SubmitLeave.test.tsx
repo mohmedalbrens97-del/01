@@ -14,12 +14,16 @@ vi.mock('react-router-dom', async (orig) => {
 });
 
 vi.mock('@/hooks/useLeaveTypes', () => ({ useLeaveTypeList: vi.fn() }));
-vi.mock('@/hooks/useLeaves', () => ({ useCreateLeave: vi.fn() }));
+vi.mock('@/hooks/useLeaves', () => ({
+  useCreateLeave: vi.fn(),
+  useLeaveBalance: vi.fn(),
+}));
 import { useLeaveTypeList } from '@/hooks/useLeaveTypes';
-import { useCreateLeave } from '@/hooks/useLeaves';
+import { useCreateLeave, useLeaveBalance } from '@/hooks/useLeaves';
 
 const mockTypes = vi.mocked(useLeaveTypeList);
 const mockCreate = vi.mocked(useCreateLeave);
+const mockBalance = vi.mocked(useLeaveBalance);
 const mutate = vi.fn();
 
 const types: LeaveType[] = [
@@ -46,6 +50,11 @@ beforeEach(() => {
     mutate,
     isPending: false,
   } as unknown as ReturnType<typeof useCreateLeave>);
+  mockBalance.mockReset();
+  // The remaining-days summary is optional chrome; default to no data.
+  mockBalance.mockReturnValue({
+    data: undefined,
+  } as unknown as ReturnType<typeof useLeaveBalance>);
 });
 
 function renderPage() {

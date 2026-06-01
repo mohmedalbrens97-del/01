@@ -8,6 +8,14 @@ import {
   listMyLeaveRequests,
   cancelLeaveRequest,
 } from '../services/leaves.service.js';
+import {
+  getBalances,
+  setAllowance,
+} from '../services/leave-balance.service.js';
+import {
+  balanceQuerySchema,
+  setAllowanceSchema,
+} from '../validation/leaves.schema.js';
 import type { Viewer } from '../services/employees.service.js';
 import { z } from 'zod';
 import { ValidationError } from '../http/errors.js';
@@ -44,4 +52,41 @@ export async function listMyLeaveHandler(req: Request, res: Response) {
 export async function cancelLeaveHandler(req: Request, res: Response) {
   await cancelLeaveRequest(viewerOf(req), idParam(req));
   res.status(204).end();
+}
+
+// Express binds :employeeId as the param on the balance routes.
+function employeeIdParam(req: Request): string {
+  const { employeeId } = req.params;
+  return Array.isArray(employeeId) ? employeeId[0] : employeeId;
+}
+
+// GET /api/leaves/balance — the caller's own balances (default current year).
+export async function getMyBalanceHandler(req: Request, res: Response) {
+  const parsed = balanceQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+  res.json(await getBalances(viewerOf(req), undefined, parsed.data.year));
+}
+
+// GET /api/leaves/balance/:employeeId — a permitted employee's balances
+// (service scopes via canViewEmployeeDetail).
+export async function getEmployeeBalanceHandler(req: Request, res: Response) {
+  const parsed = balanceQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+  res.json(
+    await getBalances(viewerOf(req), employeeIdParam(req), parsed.data.year),
+  );
+}
+
+// PATCH /api/leaves/balance/:employeeId — admin sets an employee's allocation
+// (route-guarded to admin; service re-checks admin + current-year).
+export async function setAllowanceHandler(req: Request, res: Response) {
+  const parsed = setAllowanceSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+  res.json(await setAllowance(viewerOf(req), employeeIdParam(req), parsed.data));
 }

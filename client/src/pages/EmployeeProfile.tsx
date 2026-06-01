@@ -91,11 +91,16 @@ export default function EmployeeProfile() {
               {profile.jobTitle ?? 'No job title'} · {ROLE_LABELS[profile.role]}
             </p>
           </div>
-          {vm.canEdit && (
+          <div className="flex gap-2">
             <Button asChild variant="outline" size="sm">
-              <Link to={vm.editHref}>Edit</Link>
+              <Link to={`/leave/balance/${profile.id}`}>Leave balance</Link>
             </Button>
-          )}
+            {vm.canEdit && (
+              <Button asChild variant="outline" size="sm">
+                <Link to={vm.editHref}>Edit</Link>
+              </Button>
+            )}
+          </div>
         </CardHeader>
 
         <CardContent>

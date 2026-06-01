@@ -15,6 +15,7 @@ import EditEmployee from '@/pages/EditEmployee';
 import LeaveTypesConfig from '@/pages/LeaveTypesConfig';
 import SubmitLeave from '@/pages/SubmitLeave';
 import MyLeave from '@/pages/MyLeave';
+import LeaveBalance from '@/pages/LeaveBalance';
 
 export default function App() {
   return (
@@ -45,6 +46,10 @@ export default function App() {
               team calendar arrive in later steps. */}
           <Route path="/leave/submit" element={<SubmitLeave />} />
           <Route path="/leave/mine" element={<MyLeave />} />
+          {/* Own balance (all roles); a named employee's balance is gated by the
+              server (self / their manager / admin) — the page shows forbidden. */}
+          <Route path="/leave/balance" element={<LeaveBalance />} />
+          <Route path="/leave/balance/:employeeId" element={<LeaveBalance />} />
 
           <Route element={<RequireRole roles={[Role.Admin]} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />

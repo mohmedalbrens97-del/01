@@ -204,3 +204,26 @@ export interface MyLeaveResponse {
   pageSize: number;
   total: number;
 }
+
+// A per-type leave balance for a year. Mirrors the server DTO in
+// server/src/lib/leave-balance-dto.ts. `available` = allocated − used.
+export interface LeaveBalance {
+  leaveType: { id: string; name: string; color: string | null };
+  year: number;
+  allocated: number;
+  used: number;
+  available: number;
+}
+
+// Response from GET /api/leaves/balance[/:employeeId].
+export interface BalanceResponse {
+  year: number;
+  balances: LeaveBalance[];
+}
+
+// Body for PATCH /api/leaves/balance/:employeeId (admin sets an allocation).
+export interface SetAllowanceInput {
+  leaveTypeId: string;
+  year: number;
+  allocated: number;
+}
