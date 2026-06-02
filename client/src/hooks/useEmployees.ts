@@ -1,13 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { getEmployee, listEmployees, updateEmployee } from '@/api/employees';
 import type { ListEmployeesParams, UpdateEmployeeInput } from '@/types';
 
 // Directory list. The params are part of the key, so each search/filter/page is
-// cached separately and refetched when they change.
+// cached separately and refetched when they change. `keepPreviousData` holds the
+// last page's rows on screen while the next page loads, so `data` is never
+// undefined after the first load — the page count stays put and the table keeps
+// a stable `data` reference instead of churning through an empty array.
 export function useEmployeeList(params: ListEmployeesParams) {
   return useQuery({
     queryKey: ['employees', 'list', params],
     queryFn: () => listEmployees(params),
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -1,16 +1,26 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
   useReactTable,
+  type RowSelectionState,
 } from '@tanstack/react-table';
 import { useDirectory } from '@/hooks/useDirectory';
 import { ROLE_LABELS, type DirectoryEntry } from '@/types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { TablePager } from '@/components/TablePager';
 import { TableRowsSkeleton } from '@/components/skeletons';
 
 const columnHelper = createColumnHelper<DirectoryEntry>();
@@ -36,6 +46,8 @@ const columns = [
           )}
           <Link
             to={`/employees/${row.id}`}
+            // Don't let opening a profile also toggle the row's selection.
+            onClick={(e) => e.stopPropagation()}
             className="font-medium hover:underline"
           >
             {info.getValue()}
@@ -62,6 +74,10 @@ const columns = [
 export default function Directory() {
   const vm = useDirectory();
 
+  // Multi-row selection: clicking a row toggles it, clicking again clears it.
+  // Kept in page state (not the URL) — purely a transient client interaction.
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
   // TanStack Table's headless hook returns non-memoizable functions, which the
   // React Compiler lint flags; that's expected and safe here (we don't pass the
   // table instance into other memoized hooks).
@@ -69,6 +85,10 @@ export default function Directory() {
   const table = useReactTable({
     data: vm.rows,
     columns,
+    state: { rowSelection },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
   });
 
@@ -102,93 +122,78 @@ export default function Directory() {
         </Select>
       </div>
 
-      <div className="overflow-hidden rounded-lg border bg-background">
-        <table className="w-full text-sm" aria-busy={vm.isPending}>
-          <thead className="border-b bg-muted/40 text-left">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="px-4 py-2 font-medium">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {vm.isPending ? (
-              <TableRowsSkeleton
-                rows={8}
-                columns={[
-                  { width: 'w-32', avatar: true },
-                  { width: 'w-16' },
-                  { width: 'w-24' },
-                  { width: 'w-20' },
-                ]}
-              />
-            ) : vm.isError ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 form-error">
-                  {isNetworkError(vm.error)
-                    ? NETWORK_ERROR_MESSAGE
-                    : 'Could not load the directory. Please try again.'}
-                </td>
-              </tr>
-            ) : table.getRowModel().rows.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 muted-text">
-                  No employees found.
-                </td>
-              </tr>
-            ) : (
-              table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="border-b last:border-0">
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-2">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
+      <Table aria-busy={vm.isPending}>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
                       )}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {vm.isPending ? (
+            <TableRowsSkeleton
+              rows={8}
+              columns={[
+                { width: 'w-32', avatar: true },
+                { width: 'w-16' },
+                { width: 'w-24' },
+                { width: 'w-20' },
+              ]}
+            />
+          ) : vm.isError ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="py-6 form-error">
+                {isNetworkError(vm.error)
+                  ? NETWORK_ERROR_MESSAGE
+                  : 'Could not load the directory. Please try again.'}
+              </TableCell>
+            </TableRow>
+          ) : table.getRowModel().rows.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="py-6 muted-text">
+                No employees found.
+              </TableCell>
+            </TableRow>
+          ) : (
+            table.getRowModel().rows.map((row) => (
+              <TableRow
+                key={row.id}
+                data-state={row.getIsSelected() ? 'selected' : undefined}
+                onClick={() => row.toggleSelected()}
+                className="cursor-pointer"
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
-      <div className="flex items-center justify-between">
-        <span className="muted-text">
-          {vm.total} {vm.total === 1 ? 'employee' : 'employees'}
-        </span>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!vm.canPrev}
-            onClick={vm.goPrev}
-          >
-            Previous
-          </Button>
-          <span className="muted-text">
-            Page {vm.page} of {vm.pageCount}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!vm.canNext}
-            onClick={vm.goNext}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePager
+        total={vm.total}
+        noun="employee"
+        selectedCount={table.getSelectedRowModel().rows.length}
+        page={vm.page}
+        pageCount={vm.pageCount}
+        canPrev={vm.canPrev}
+        canNext={vm.canNext}
+        onPrev={vm.goPrev}
+        onNext={vm.goNext}
+      />
     </div>
   );
 }

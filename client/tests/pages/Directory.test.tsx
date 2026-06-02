@@ -94,6 +94,32 @@ describe('Directory', () => {
     expect(mockList).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
   });
 
+  it('selects a row on click and clears it on a second click', async () => {
+    const user = userEvent.setup();
+    mockList.mockReturnValue(listResult());
+    renderDirectory();
+
+    // Click a non-link cell so the row toggles (the name link is exempt).
+    const row = screen.getByText('Engineer').closest('tr') as HTMLElement;
+    await user.click(screen.getByText('Engineer'));
+    expect(row).toHaveAttribute('data-state', 'selected');
+
+    await user.click(screen.getByText('Engineer'));
+    expect(row).not.toHaveAttribute('data-state', 'selected');
+  });
+
+  it('keeps a row unselected when its profile link is clicked', async () => {
+    const user = userEvent.setup();
+    mockList.mockReturnValue(listResult());
+    renderDirectory();
+
+    const row = screen.getByRole('link', { name: 'Ada Lovelace' }).closest(
+      'tr',
+    ) as HTMLElement;
+    await user.click(screen.getByRole('link', { name: 'Ada Lovelace' }));
+    expect(row).not.toHaveAttribute('data-state', 'selected');
+  });
+
   it('shows an empty state when there are no results', () => {
     mockList.mockReturnValue(listResult({ data: { ...page, data: [], total: 0 } }));
     renderDirectory();
