@@ -7,7 +7,9 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm",
+        // Teal wash that deepens on hover, matching the tables. Border tinted to
+        // the accent so the card reads as part of the same surface family.
+        "flex flex-col gap-6 rounded-xl border border-teal-500/20 bg-teal-500/10 py-6 text-card-foreground shadow-sm transition-colors hover:bg-teal-500/15",
         className
       )}
       {...props}

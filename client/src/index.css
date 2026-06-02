@@ -49,7 +49,10 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  /* Brand accent: teal (teal-600). Drives default buttons, links, and the
+     active/hover nav chips so one calm, "people-focused" colour carries the HR
+     portal. Status colours (approved/rejected) stay green/red, set per badge. */
+  --primary: oklch(0.6 0.118 184.704);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -60,7 +63,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Focus ring tinted to the teal accent (teal-500). */
+  --ring: oklch(0.704 0.14 182.503);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -83,7 +87,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
+  /* Lighter teal (teal-500) reads better as the accent on the dark surface. */
+  --primary: oklch(0.704 0.14 182.503);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -94,7 +99,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.704 0.14 182.503);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -133,4 +138,67 @@
   .muted-text {
     @apply text-sm text-muted-foreground;
   }
+}
+
+/* ── Team calendar (react-big-calendar) ──────────────────────────────────────
+   Themes the calendar to the teal accent: a teal-washed grid, dark-slate date
+   numbers, and a distinct teal header band for the weekday names. Left UNLAYERED
+   and scoped to .hr-calendar so these win over the library's own (unlayered,
+   single-class) stylesheet by specificity without affecting anything else. */
+.hr-calendar .rbc-month-view {
+  @apply overflow-hidden rounded-md border border-teal-500/20 bg-teal-500/5;
+}
+
+/* Weekday name row (Sun, Mon, …): its own teal band + bold dark-teal text so it
+   reads apart from the day cells below. */
+.hr-calendar .rbc-header {
+  @apply border-teal-500/20 bg-teal-500/15 py-2 font-semibold text-teal-800;
+}
+
+/* Grid lines tinted to the accent rather than the library's grey. */
+.hr-calendar .rbc-day-bg + .rbc-day-bg,
+.hr-calendar .rbc-month-row + .rbc-month-row,
+.hr-calendar .rbc-header + .rbc-header {
+  @apply border-teal-500/15;
+}
+
+/* Days from the adjacent months sit on a slightly deeper wash. */
+.hr-calendar .rbc-off-range-bg {
+  @apply bg-teal-500/10;
+}
+.hr-calendar .rbc-off-range .rbc-button-link {
+  @apply text-slate-400;
+}
+
+/* Date numbers: a different ink (dark slate) from the coloured event chips. */
+.hr-calendar .rbc-date-cell {
+  @apply pt-1 pr-1.5 text-slate-600;
+}
+.hr-calendar .rbc-button-link {
+  @apply font-medium text-slate-700;
+}
+
+/* Today: a stronger teal wash and a teal number. */
+.hr-calendar .rbc-today {
+  @apply bg-teal-500/15;
+}
+.hr-calendar .rbc-now .rbc-button-link {
+  @apply font-bold text-teal-800;
+}
+
+/* Toolbar (Back / Today / Next + the month label). */
+.hr-calendar .rbc-toolbar .rbc-toolbar-label {
+  @apply text-lg font-semibold text-teal-800;
+}
+.hr-calendar .rbc-toolbar button {
+  @apply rounded-md border-teal-500/30 text-teal-700;
+}
+.hr-calendar .rbc-toolbar button:hover {
+  @apply border-teal-500/50 bg-teal-500/10 text-teal-800;
+}
+.hr-calendar .rbc-toolbar button.rbc-active {
+  @apply border-teal-500 bg-teal-500 text-white;
+}
+.hr-calendar .rbc-toolbar button.rbc-active:hover {
+  @apply bg-teal-600 text-white;
 }
