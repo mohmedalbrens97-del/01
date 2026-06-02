@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
   useReactTable,
+  type RowSelectionState,
 } from '@tanstack/react-table';
 import { useMyLeaveHistory } from '@/hooks/useMyLeaveHistory';
 import {
@@ -12,34 +14,19 @@ import {
   type LeaveRequest,
 } from '@/types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
-import { cn } from '@/lib/utils';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { StatusBadge } from '@/components/StatusBadge';
+import { TablePager } from '@/components/TablePager';
 import { TableRowsSkeleton } from '@/components/skeletons';
-
-// Colored pill for a request's status. Driven by the LeaveStatus union so a new
-// status forces a style here.
-const STATUS_STYLES: Record<LeaveStatus, string> = {
-  [LeaveStatus.Pending]: 'bg-amber-100 text-amber-800',
-  [LeaveStatus.Approved]: 'bg-green-100 text-green-800',
-  [LeaveStatus.Rejected]: 'bg-red-100 text-red-800',
-};
-
-function StatusBadge({ status }: { status: LeaveStatus }) {
-  // `status` is a LeaveStatus union value, not external input — safe to index.
-  /* eslint-disable security/detect-object-injection */
-  return (
-    <span
-      className={cn(
-        'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
-        STATUS_STYLES[status],
-      )}
-    >
-      {LEAVE_STATUS_LABELS[status]}
-    </span>
-  );
-  /* eslint-enable security/detect-object-injection */
-}
 
 // Handlers passed to the action column via TanStack Table's `meta`, so columns
 // can stay at module scope (cells stay pure of closures over render state).
@@ -95,7 +82,11 @@ const columns = [
             variant="outline"
             size="sm"
             disabled={meta.cancellingId === row.original.id}
-            onClick={() => meta.cancel(row.original.id)}
+            // Don't let cancelling also toggle the row's selection.
+            onClick={(e) => {
+              e.stopPropagation();
+              meta.cancel(row.original.id);
+            }}
           >
             {meta.cancellingId === row.original.id ? 'Cancelling…' : 'Cancel'}
           </Button>
@@ -108,10 +99,17 @@ const columns = [
 export default function MyLeave() {
   const vm = useMyLeaveHistory();
 
+  // Multi-row selection: click a row to select, click again to clear.
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: vm.rows,
     columns,
+    state: { rowSelection },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
     meta: { cancel: vm.cancel, cancellingId: vm.cancellingId } satisfies LeaveTableMeta,
   });
@@ -146,91 +144,79 @@ export default function MyLeave() {
         </Select>
       </div>
 
-      <div className="overflow-hidden rounded-lg border bg-background">
-        <table className="w-full text-sm" aria-busy={vm.isPending}>
-          <thead className="border-b bg-muted/40 text-left">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="px-4 py-2 font-medium">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </th>
+      <Table aria-busy={vm.isPending}>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {vm.isPending ? (
+            <TableRowsSkeleton
+              rows={6}
+              columns={[
+                { width: 'w-24' },
+                { width: 'w-32' },
+                { width: 'w-12' },
+                { width: 'w-16' },
+                { width: 'w-20' },
+              ]}
+            />
+          ) : vm.isError ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="py-6 form-error">
+                {isNetworkError(vm.error)
+                  ? NETWORK_ERROR_MESSAGE
+                  : 'Could not load your leave requests. Please try again.'}
+              </TableCell>
+            </TableRow>
+          ) : table.getRowModel().rows.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="py-6 muted-text">
+                No leave requests yet.
+              </TableCell>
+            </TableRow>
+          ) : (
+            table.getRowModel().rows.map((row) => (
+              <TableRow
+                key={row.id}
+                data-state={row.getIsSelected() ? 'selected' : undefined}
+                onClick={() => row.toggleSelected()}
+                className="cursor-pointer"
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
                 ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {vm.isPending ? (
-              <TableRowsSkeleton
-                rows={6}
-                columns={[
-                  { width: 'w-24' },
-                  { width: 'w-32' },
-                  { width: 'w-12' },
-                  { width: 'w-16' },
-                  { width: 'w-20' },
-                ]}
-              />
-            ) : vm.isError ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 form-error">
-                  {isNetworkError(vm.error)
-                    ? NETWORK_ERROR_MESSAGE
-                    : 'Could not load your leave requests. Please try again.'}
-                </td>
-              </tr>
-            ) : table.getRowModel().rows.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 muted-text">
-                  No leave requests yet.
-                </td>
-              </tr>
-            ) : (
-              table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="border-b last:border-0">
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-2">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
-      <div className="flex items-center justify-between">
-        <span className="muted-text">
-          {vm.total} {vm.total === 1 ? 'request' : 'requests'}
-        </span>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!vm.canPrev}
-            onClick={vm.goPrev}
-          >
-            Previous
-          </Button>
-          <span className="muted-text">
-            Page {vm.page} of {vm.pageCount}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!vm.canNext}
-            onClick={vm.goNext}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePager
+        total={vm.total}
+        noun="request"
+        selectedCount={table.getSelectedRowModel().rows.length}
+        page={vm.page}
+        pageCount={vm.pageCount}
+        canPrev={vm.canPrev}
+        canNext={vm.canNext}
+        onPrev={vm.goPrev}
+        onNext={vm.goNext}
+      />
     </div>
   );
 }

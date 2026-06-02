@@ -29,6 +29,9 @@ export function useMyLeave(params: ListMyLeaveParams) {
   return useQuery({
     queryKey: ['leaves', 'mine', params],
     queryFn: () => listMyLeave(params),
+    // Hold the current page on screen while the next loads, so `data` is never
+    // undefined after the first load (stable rows + page count across paging).
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -75,6 +78,9 @@ export function useApprovalQueue(params: ApprovalQueueParams) {
   return useQuery({
     queryKey: ['leaves', 'approvals', params],
     queryFn: () => listApprovalQueue(params),
+    // Hold the current page on screen while the next loads, so `data` is never
+    // undefined after the first load (stable rows + page count across paging).
+    placeholderData: keepPreviousData,
   });
 }
 

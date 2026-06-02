@@ -4,7 +4,15 @@ import type { LeaveBalance } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { TableRowsSkeleton } from '@/components/skeletons';
 
 // Editable allocation field for one row (admin, current year). Holds its own
@@ -86,71 +94,81 @@ export default function LeaveBalance() {
         )}
       </div>
 
-      <Card>
-        <CardContent className="pt-6">
-          <table className="w-full text-sm" aria-busy={vm.status === 'loading'}>
-            <thead className="border-b bg-muted/40 text-left">
-              <tr>
-                <th className="px-4 py-2 font-medium">Type</th>
-                <th className="px-4 py-2 font-medium">Allocated</th>
-                <th className="px-4 py-2 font-medium">Used</th>
-                <th className="px-4 py-2 font-medium">Remaining</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vm.status === 'loading' ? (
-                <TableRowsSkeleton
-                  rows={3}
-                  columns={[
-                    { width: 'w-24' },
-                    { width: 'w-12' },
-                    { width: 'w-12' },
-                    { width: 'w-12' },
-                  ]}
-                />
-              ) : vm.balances.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="muted-text px-4 py-6">
-                    No leave types configured.
-                  </td>
-                </tr>
-              ) : (
-                vm.balances.map((b) => (
-                  <tr key={b.leaveType.id} className="border-b last:border-0">
-                    <td className="px-4 py-2">
-                      <span className="flex items-center gap-2">
-                        {b.leaveType.color && (
-                          <span
-                            className="inline-block h-3 w-3 rounded-full border"
-                            style={{ backgroundColor: b.leaveType.color }}
-                            aria-hidden="true"
-                          />
-                        )}
-                        {b.leaveType.name}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2">
-                      {editing ? (
-                        <AllocationCell
-                          balance={b}
-                          saving={vm.savingTypeId === b.leaveType.id}
-                          onSave={(allocated) =>
-                            vm.save(b.leaveType.id, allocated)
-                          }
-                        />
-                      ) : (
-                        b.allocated
-                      )}
-                    </td>
-                    <td className="px-4 py-2">{b.used}</td>
-                    <td className="px-4 py-2 font-medium">{b.available}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+      <Table aria-busy={vm.status === 'loading'}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Type</TableHead>
+            <TableHead>Allocated</TableHead>
+            <TableHead>Used</TableHead>
+            <TableHead>Remaining</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {vm.status === 'loading' ? (
+            <TableRowsSkeleton
+              rows={3}
+              columns={[
+                { width: 'w-24' },
+                { width: 'w-12' },
+                { width: 'w-12' },
+                { width: 'w-12' },
+              ]}
+            />
+          ) : vm.balances.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={4} className="muted-text py-6">
+                No leave types configured.
+              </TableCell>
+            </TableRow>
+          ) : (
+            vm.balances.map((b) => (
+              <TableRow key={b.leaveType.id}>
+                <TableCell>
+                  <span className="flex items-center gap-2">
+                    {b.leaveType.color && (
+                      <span
+                        className="inline-block h-3 w-3 rounded-full border"
+                        style={{ backgroundColor: b.leaveType.color }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {b.leaveType.name}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  {editing ? (
+                    <AllocationCell
+                      balance={b}
+                      saving={vm.savingTypeId === b.leaveType.id}
+                      onSave={(allocated) => vm.save(b.leaveType.id, allocated)}
+                    />
+                  ) : (
+                    b.allocated
+                  )}
+                </TableCell>
+                <TableCell>{b.used}</TableCell>
+                <TableCell className="font-medium">{b.available}</TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+        {vm.status === 'ready' && vm.balances.length > 0 && (
+          <TableFooter>
+            <TableRow className="hover:bg-transparent">
+              <TableCell>Total</TableCell>
+              <TableCell>
+                {vm.balances.reduce((sum, b) => sum + b.allocated, 0)}
+              </TableCell>
+              <TableCell>
+                {vm.balances.reduce((sum, b) => sum + b.used, 0)}
+              </TableCell>
+              <TableCell>
+                {vm.balances.reduce((sum, b) => sum + b.available, 0)}
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        )}
+      </Table>
 
       {vm.status === 'ready' && vm.saveError && (
         <p className="form-error">{vm.saveError}</p>

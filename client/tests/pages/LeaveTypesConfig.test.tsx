@@ -65,21 +65,18 @@ describe('LeaveTypesConfig', () => {
     );
   });
 
-  it('blocks an invalid hex color client-side without calling the mutation', async () => {
+  it('sends the chosen swatch hex when a color is picked', async () => {
     const user = userEvent.setup();
     render(<LeaveTypesConfig />);
 
     await user.type(screen.getByLabelText('Name'), 'Study');
-    await user.type(
-      screen.getByLabelText('Calendar color (optional)'),
-      'blue',
-    );
+    await user.click(screen.getByRole('radio', { name: 'Blue' }));
     await user.click(screen.getByRole('button', { name: 'Add leave type' }));
 
-    expect(
-      await screen.findByText('Enter a valid hex color'),
-    ).toBeInTheDocument();
-    expect(h.createMutate).not.toHaveBeenCalled();
+    expect(h.createMutate).toHaveBeenCalledWith(
+      { name: 'Study', defaultAllocation: 0, color: '#3b82f6' },
+      expect.anything(),
+    );
   });
 
   it('deactivates an active type by id', async () => {

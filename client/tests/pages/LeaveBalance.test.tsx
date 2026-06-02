@@ -81,11 +81,17 @@ describe('LeaveBalance', () => {
     mockBalance.mockReturnValue(balanceResult());
     renderAt('/leave/balance');
 
+    // thead / tbody / tfoot all expose role=rowgroup; scope to the body so the
+    // totals footer (which mirrors this single row's numbers) doesn't collide.
     const table = screen.getByRole('table');
-    expect(within(table).getByText('Annual')).toBeInTheDocument();
-    expect(within(table).getByText('20')).toBeInTheDocument(); // allocated
-    expect(within(table).getByText('5')).toBeInTheDocument(); // used
-    expect(within(table).getByText('15')).toBeInTheDocument(); // remaining
+    const [, body, footer] = within(table).getAllByRole('rowgroup');
+    expect(within(body).getByText('Annual')).toBeInTheDocument();
+    expect(within(body).getByText('20')).toBeInTheDocument(); // allocated
+    expect(within(body).getByText('5')).toBeInTheDocument(); // used
+    expect(within(body).getByText('15')).toBeInTheDocument(); // remaining
+    // Totals row sums the column (one row here, so it mirrors the values).
+    expect(within(footer).getByText('Total')).toBeInTheDocument();
+    expect(within(footer).getByText('15')).toBeInTheDocument();
   });
 
   it('is read-only for a non-admin (no allocation input)', () => {

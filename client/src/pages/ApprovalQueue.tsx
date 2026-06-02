@@ -9,6 +9,15 @@ import { useApprovals } from '@/hooks/useApprovals';
 import { ROLE_LABELS, type LeaveApproval } from '@/types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
 import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { TablePager } from '@/components/TablePager';
 import { TableRowsSkeleton } from '@/components/skeletons';
 
 // Handlers/state passed to the action column via TanStack Table's `meta`, so
@@ -139,73 +148,72 @@ export default function ApprovalQueue() {
         </p>
       )}
 
-      <div className="overflow-hidden rounded-lg border bg-background">
-        <table className="w-full text-sm" aria-busy={vm.isPending}>
-          <thead className="border-b bg-muted/40 text-left">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="px-4 py-2 font-medium">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
+      <Table aria-busy={vm.isPending}>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead key={header.id}>
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {vm.isPending ? (
+            <TableRowsSkeleton
+              rows={6}
+              columns={[
+                { width: 'w-28' },
+                { width: 'w-24' },
+                { width: 'w-32' },
+                { width: 'w-12' },
+                { width: 'w-32' },
+                { width: 'w-28' },
+              ]}
+            />
+          ) : vm.isError ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="py-6 form-error">
+                {isNetworkError(vm.error)
+                  ? NETWORK_ERROR_MESSAGE
+                  : 'Could not load the approval queue. Please try again.'}
+              </TableCell>
+            </TableRow>
+          ) : table.getRowModel().rows.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="py-6 muted-text">
+                Nothing awaiting approval.
+              </TableCell>
+            </TableRow>
+          ) : (
+            table.getRowModel().rows.map((row) => {
+              const rejecting = vm.rejectingId === row.original.id;
+              const busy = vm.decidingId === row.original.id;
+              return (
+                <Fragment key={row.id}>
+                  <TableRow className={rejecting ? 'border-0 hover:bg-transparent' : undefined}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
                         )}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {vm.isPending ? (
-              <TableRowsSkeleton
-                rows={6}
-                columns={[
-                  { width: 'w-28' },
-                  { width: 'w-24' },
-                  { width: 'w-32' },
-                  { width: 'w-12' },
-                  { width: 'w-32' },
-                  { width: 'w-28' },
-                ]}
-              />
-            ) : vm.isError ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 form-error">
-                  {isNetworkError(vm.error)
-                    ? NETWORK_ERROR_MESSAGE
-                    : 'Could not load the approval queue. Please try again.'}
-                </td>
-              </tr>
-            ) : table.getRowModel().rows.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className="px-4 py-6 muted-text">
-                  Nothing awaiting approval.
-                </td>
-              </tr>
-            ) : (
-              table.getRowModel().rows.map((row) => {
-                const rejecting = vm.rejectingId === row.original.id;
-                const busy = vm.decidingId === row.original.id;
-                return (
-                  <Fragment key={row.id}>
-                    <tr className={rejecting ? '' : 'border-b last:border-0'}>
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="px-4 py-2">
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                    {rejecting && (
-                      // Reject panel as its own row beneath the request, so the
-                      // requester/type/dates stay visible while typing the reason.
-                      <tr className="border-b last:border-0 bg-muted/20">
-                        <td colSpan={columns.length} className="px-4 pb-4 pt-1">
-                          <div className="space-y-2">
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {rejecting && (
+                    // Reject panel as its own row beneath the request, so the
+                    // requester/type/dates stay visible while typing the reason.
+                    <TableRow className="bg-teal-500/5 hover:bg-teal-500/5">
+                      <TableCell colSpan={columns.length} className="pb-4 pt-1">
+                        <div className="space-y-2">
                             <label
                               htmlFor="reject-reason"
                               className="text-sm font-medium"
@@ -248,43 +256,27 @@ export default function ApprovalQueue() {
                               </Button>
                             </div>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )}
                   </Fragment>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+        </TableBody>
+      </Table>
 
-      <div className="flex items-center justify-between">
-        <span className="muted-text">
-          {vm.total} {vm.total === 1 ? 'request' : 'requests'} pending
-        </span>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!vm.canPrev}
-            onClick={vm.goPrev}
-          >
-            Previous
-          </Button>
-          <span className="muted-text">
-            Page {vm.page} of {vm.pageCount}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!vm.canNext}
-            onClick={vm.goNext}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePager
+        total={vm.total}
+        noun="request"
+        suffix="pending"
+        page={vm.page}
+        pageCount={vm.pageCount}
+        canPrev={vm.canPrev}
+        canNext={vm.canNext}
+        onPrev={vm.goPrev}
+        onNext={vm.goNext}
+      />
     </div>
   );
 }

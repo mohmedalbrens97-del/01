@@ -47,6 +47,7 @@ export function useLeaveTypesConfig() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setError,
@@ -115,6 +116,7 @@ export function useLeaveTypesConfig() {
     isError: list.isError,
     error: list.error,
     register,
+    control,
     errors,
     editingId,
     isSaving: createMutation.isPending || updateMutation.isPending,
