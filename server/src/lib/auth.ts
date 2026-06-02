@@ -23,7 +23,18 @@ export const auth = betterAuth({
 
   // The browser client (Vite) is a different origin than the API; allow it
   // through Better Auth's origin/CSRF check. CORS itself is handled in app.ts.
-  trustedOrigins: [env.CLIENT_URL],
+  //
+  // Outside production we also trust ngrok tunnel origins (wildcard subdomains):
+  // when the app is reached through a single ngrok tunnel, the dev proxy relays
+  // /api to the backend but the browser's Origin header is the ngrok host, so it
+  // must be trusted for sign-in/reset to pass the origin check. Gated to non-prod
+  // so a real deployment never blanket-trusts ngrok.
+  trustedOrigins: [
+    env.CLIENT_URL,
+    ...(env.NODE_ENV !== 'production'
+      ? ['https://*.ngrok-free.dev', 'https://*.ngrok-free.app', 'https://*.ngrok.app']
+      : []),
+  ],
 
   emailAndPassword: {
     enabled: true,

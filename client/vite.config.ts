@@ -4,8 +4,13 @@ import path from 'node:path';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiUrl = env.VITE_API_URL;
-  if (!apiUrl) throw new Error('VITE_API_URL is not defined — add it to client/.env');
+
+  // Where the dev server forwards /api requests — i.e. the local backend. This
+  // is intentionally separate from VITE_API_URL (the base the *browser* uses):
+  // the browser talks to this dev server's own origin via relative /api paths,
+  // and the proxy below relays them to the backend. That single-origin setup is
+  // what lets one tunnel (e.g. ngrok) expose the client and the API together.
+  const proxyTarget = env.VITE_DEV_API_PROXY || 'http://localhost:3000';
 
   const port = Number(env.VITE_DEV_PORT) || 5173;
 
@@ -18,9 +23,11 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port,
+      // Allow tunneling the dev server through ngrok (Host header check).
+      allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.io', '.ngrok.app'],
       proxy: {
         '/api': {
-          target: apiUrl,
+          target: proxyTarget,
           changeOrigin: true,
         },
       },
