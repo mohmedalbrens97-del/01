@@ -17,7 +17,7 @@ const mockSession = vi.mocked(useSession);
 
 function sessionFor(role: Role) {
   return {
-    data: { user: { role, email: 'user@example.com' } },
+    data: { user: { role, email: 'user@example.com', name: 'Ada Lovelace' } },
   } as unknown as ReturnType<typeof useSession>;
 }
 
@@ -27,25 +27,35 @@ beforeEach(() => {
 });
 
 describe('AppLayout', () => {
-  it('shows the Create user link only to admins', () => {
+  it('shows the Admin menu with Create user only to admins', async () => {
+    const user = userEvent.setup();
     mockSession.mockReturnValue(sessionFor(Role.Admin));
     render(
       <MemoryRouter>
         <AppLayout />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Create user' })).toBeInTheDocument();
+    // "Create user" now lives inside the Admin dropdown — open it first.
+    await user.click(screen.getByRole('button', { name: 'Admin' }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Create user' }),
+    ).toBeInTheDocument();
   });
 
-  it('hides the Create user link from non-admins', () => {
+  it('hides the Admin menu from non-admins', async () => {
+    const user = userEvent.setup();
     mockSession.mockReturnValue(sessionFor(Role.Employee));
     render(
       <MemoryRouter>
         <AppLayout />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('link', { name: 'Create user' })).not.toBeInTheDocument();
-    expect(screen.getByText('user@example.com')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Admin' }),
+    ).not.toBeInTheDocument();
+    // Top-right now shows the user's name (in the avatar menu) rather than email.
+    await user.click(screen.getByRole('button', { name: 'Account menu' }));
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
   });
 
   it('shows the My profile link to every role', () => {
@@ -81,7 +91,7 @@ describe('AppLayout', () => {
     }
   });
 
-  it('signs out when the button is clicked', async () => {
+  it('signs out from the account menu', async () => {
     const user = userEvent.setup();
     mockSession.mockReturnValue(sessionFor(Role.Employee));
     render(
@@ -89,7 +99,8 @@ describe('AppLayout', () => {
         <AppLayout />
       </MemoryRouter>,
     );
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: /sign out/i }));
     expect(signOut).toHaveBeenCalledOnce();
   });
 });
