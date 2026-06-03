@@ -57,6 +57,14 @@ const envSchema = z.object({
   // Only requests that have been pending at least this many hours are included
   // in a reminder, so a just-submitted request isn't nagged on the next run.
   REMINDER_AFTER_HOURS: z.coerce.number().nonnegative().default(24),
+
+  // Phase 5 — AI Q&A Bot (policy-doc ingestion). On-disk directory for uploaded
+  // policy PDFs, resolved relative to the server's working dir. Git-ignored and
+  // never served statically (this is a JSON API). Default keeps local dev zero-config.
+  POLICY_UPLOAD_DIR: z.string().min(1).default('uploads/policy-docs'),
+
+  // Hard cap on an uploaded policy PDF, in megabytes (multer fileSize limit).
+  POLICY_MAX_UPLOAD_MB: z.coerce.number().int().positive().default(20),
 });
 
 const parsed = envSchema

@@ -168,3 +168,22 @@ export const leaveDecisionNoteField = z
   .trim()
   .min(1, 'A reason is required')
   .max(500, 'Reason is too long');
+
+// ── AI Q&A Bot (Phase 5) ──────────────────────────────────────────────────
+// Client-side guard for the policy-PDF upload, giving instant feedback before
+// the file round-trips. Mirrors the server's multer fileFilter + size cap
+// (server/src/middleware/policy-upload.ts). Keep POLICY_PDF_MAX_MB in sync with
+// the server's POLICY_MAX_UPLOAD_MB.
+export const POLICY_PDF_MAX_MB = 20;
+
+export const policyPdfFile = z
+  .instanceof(File, { message: 'Choose a PDF file' })
+  .refine(
+    (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
+    'Only PDF files are accepted',
+  )
+  .refine((f) => f.size > 0, 'The file is empty')
+  .refine(
+    (f) => f.size <= POLICY_PDF_MAX_MB * 1024 * 1024,
+    `File exceeds the ${POLICY_PDF_MAX_MB} MB limit`,
+  );

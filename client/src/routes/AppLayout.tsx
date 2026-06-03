@@ -149,6 +149,7 @@ export function AppLayout() {
                     </DropdownMenuLabel>
                     <MenuLink to="/admin/create-user">Create user</MenuLink>
                     <MenuLink to="/admin/leave-types">Leave types</MenuLink>
+                    <MenuLink to="/admin/policy-docs">Policy documents</MenuLink>
                   </>
                 )}
               </DropdownMenuContent>
@@ -185,6 +186,7 @@ export function AppLayout() {
                 <NavBranch label="Admin">
                   <MenuLink to="/admin/create-user">Create user</MenuLink>
                   <MenuLink to="/admin/leave-types">Leave types</MenuLink>
+                  <MenuLink to="/admin/policy-docs">Policy documents</MenuLink>
                 </NavBranch>
               )}
             </nav>

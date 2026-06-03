@@ -3,6 +3,10 @@ import cron from 'node-cron';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { sendPendingApprovalReminders } from './services/leave-reminders.service.js';
+import { ensurePolicyUploadDir } from './lib/policy-storage.js';
+
+// Make sure the policy-PDF upload dir exists before the first upload lands.
+ensurePolicyUploadDir();
 
 const app = createApp();
 

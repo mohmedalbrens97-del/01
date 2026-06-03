@@ -13,6 +13,7 @@ import Directory from '@/pages/Directory';
 import EmployeeProfile from '@/pages/EmployeeProfile';
 import EditEmployee from '@/pages/EditEmployee';
 import LeaveTypesConfig from '@/pages/LeaveTypesConfig';
+import PolicyDocs from '@/pages/PolicyDocs';
 import SubmitLeave from '@/pages/SubmitLeave';
 import MyLeave from '@/pages/MyLeave';
 import ApprovalQueue from '@/pages/ApprovalQueue';
@@ -63,6 +64,7 @@ export default function App() {
           <Route element={<RequireRole roles={[Role.Admin]} />}>
             <Route path="/admin/create-user" element={<CreateUser />} />
             <Route path="/admin/leave-types" element={<LeaveTypesConfig />} />
+            <Route path="/admin/policy-docs" element={<PolicyDocs />} />
           </Route>
         </Route>
       </Route>

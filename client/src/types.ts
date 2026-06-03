@@ -287,3 +287,34 @@ export interface TeamCalendarResponse {
   to: string;
   events: TeamCalendarEvent[];
 }
+
+// ── AI Q&A Bot (Phase 5) ────────────────────────────────────────────────────
+
+// Ingestion lifecycle of an uploaded policy PDF — const-object + union + labels
+// (same pattern as LeaveStatus). Mirrors the server's DocStatus enum
+// (server/prisma/schema.prisma).
+export const DocStatus = {
+  Processing: 'processing',
+  Ready: 'ready',
+  Failed: 'failed',
+} as const;
+export type DocStatus = (typeof DocStatus)[keyof typeof DocStatus];
+
+export const DOC_STATUS_LABELS: Record<DocStatus, string> = {
+  [DocStatus.Processing]: 'Processing',
+  [DocStatus.Ready]: 'Ready',
+  [DocStatus.Failed]: 'Failed',
+};
+
+// An uploaded HR policy document. Mirrors the server DTO in
+// server/src/lib/policy-document-dto.ts. The on-disk `storedName` is server-only
+// and deliberately absent. createdAt is a full ISO timestamp.
+export interface PolicyDocument {
+  id: string;
+  filename: string;
+  sizeBytes: number;
+  status: DocStatus;
+  chunkCount: number;
+  error: string | null;
+  createdAt: string;
+}

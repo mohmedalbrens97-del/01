@@ -1,10 +1,14 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // postgresqlExtensions lets the datasource declare `vector`, so migrations emit
+  // `CREATE EXTENSION` for pgvector (Phase 5 — embeddings storage).
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
 }
 
 // ─────────────────────────────────────────────
@@ -59,6 +63,9 @@ model User {
   // Phase 3: leave requests this user has decided on (as approver). The decision
   // fields land in Step 4; the relation is declared now to keep migrations stable.
   leaveDecisions LeaveRequest[]
+
+  // Phase 5 (Step 1): policy documents this admin uploaded.
+  policyDocuments PolicyDocument[]
 
   @@map("users")
 }
@@ -215,15 +222,15 @@ enum LeaveStatus {
 // deducts from a LeaveBalance (Step 3/4). `workingDays` is computed server-side
 // and frozen on the row so later type/calendar changes never rewrite history.
 model LeaveRequest {
-  id          String @id @default(cuid())
+  id          String    @id @default(cuid())
   employeeId  String
-  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   leaveTypeId String
   // Restrict: keep historical requests resolvable; types are soft-disabled, not deleted.
   leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
 
-  startDate   DateTime @db.Date
-  endDate     DateTime @db.Date
+  startDate   DateTime    @db.Date
+  endDate     DateTime    @db.Date
   workingDays Int
   reason      String?
   status      LeaveStatus @default(pending)
@@ -248,7 +255,7 @@ model LeaveRequest {
 // available = allocated - used (computed in the DTO, not stored). One row per
 // (employee, type, year) — the unique key the lazy upsert and deduct key on.
 model LeaveBalance {
-  id          String @id @default(cuid())
+  id          String    @id @default(cuid())
   employeeId  String
   employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   leaveTypeId String
@@ -263,4 +270,61 @@ model LeaveBalance {
 
   @@unique([employeeId, leaveTypeId, year])
   @@map("leave_balances")
+}
+
+// ─────────────────────────────────────────────
+//  Phase 5 — AI Q&A Bot (Step 1: policy-doc ingestion)
+// ─────────────────────────────────────────────
+
+// Ingestion lifecycle for an uploaded policy PDF. `processing` while the
+// extract→chunk→embed pipeline runs (kicked off after the upload responds),
+// `ready` once chunks are stored, `failed` if any stage threw.
+enum DocStatus {
+  processing
+  ready
+  failed
+}
+
+// An HR policy PDF uploaded by an Admin. The original `filename` is display-only;
+// the file lives on disk under a randomized `storedName` (never sent to the
+// client) so a malicious upload name can't drive a path. Deleting a document
+// cascades its chunks and unlinks the on-disk file.
+model PolicyDocument {
+  id         String    @id @default(cuid())
+  filename   String
+  storedName String    @unique
+  sizeBytes  Int
+  status     DocStatus @default(processing)
+  chunkCount Int       @default(0)
+  // Failure reason when status = failed (surfaced to the admin, not the file path).
+  error      String?
+
+  // Uploading admin. SetNull so removing a user doesn't delete their uploads.
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  chunks PolicyChunk[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("policy_documents")
+}
+
+// One embedded text chunk of a policy document. `embedding` is a pgvector column
+// (bge-small-en-v1.5 → 384 dims); Prisma can't type it, so it's Unsupported —
+// chunks are inserted via $executeRaw and searched via $queryRaw (Step 2). The
+// HNSW cosine index is added by hand in the migration.
+model PolicyChunk {
+  id         String                     @id @default(cuid())
+  documentId String
+  document   PolicyDocument             @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkIndex Int
+  content    String
+  embedding  Unsupported("vector(384)")
+
+  createdAt DateTime @default(now())
+
+  @@index([documentId])
+  @@map("policy_chunks")
 }
