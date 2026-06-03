@@ -10,6 +10,11 @@ import {
   type TeamCalendarEventDTO,
 } from '../lib/leave-dto.js';
 import { canDecideLeaveRequest } from '../lib/leave-access.js';
+import { resolveSubmitRecipients } from '../lib/leave-notify.js';
+import {
+  sendLeaveSubmittedEmail,
+  sendLeaveDecisionEmail,
+} from './email.service.js';
 import {
   ConflictError,
   ForbiddenError,
@@ -142,7 +147,49 @@ export async function createLeaveRequest(
     },
     select: leaveSelect,
   });
+
+  // Notify whoever can decide this request — the requester's manager, or the
+  // admins (mirrors canDecideLeaveRequest via resolveSubmitRecipients). Fully
+  // fire-and-forget: recipient resolution + delivery must never block or fail
+  // the submission, so its own failures are caught and logged here.
+  void notifyLeaveSubmitted(employeeId, created).catch((err) => {
+    console.error('[email] leave-submitted notification failed:', err);
+  });
+
   return toLeaveRequestDTO(created);
+}
+
+/** Resolve the approver recipients for a just-created request and email them.
+ *  Separated out so createLeaveRequest can fire-and-forget it. */
+async function notifyLeaveSubmitted(
+  employeeId: string,
+  created: {
+    startDate: Date;
+    endDate: Date;
+    workingDays: number;
+    leaveType: { name: string };
+  },
+): Promise<void> {
+  const requester = await prisma.employee.findUnique({
+    where: { id: employeeId },
+    select: { managerId: true, user: { select: { name: true, role: true } } },
+  });
+  if (!requester) return;
+
+  const to = await resolveSubmitRecipients({
+    requesterRole: requester.user.role,
+    managerId: requester.managerId,
+  });
+  if (to.length === 0) return;
+
+  await sendLeaveSubmittedEmail({
+    to,
+    requesterName: requester.user.name,
+    leaveTypeName: created.leaveType.name,
+    startDate: created.startDate,
+    endDate: created.endDate,
+    workingDays: created.workingDays,
+  });
 }
 
 /** The caller's own requests, newest first, optionally filtered by status. */
@@ -257,15 +304,18 @@ export async function decideLeaveRequest(
       employeeId: true,
       leaveTypeId: true,
       startDate: true,
+      endDate: true,
       workingDays: true,
       employee: {
         select: {
           managerId: true,
           userId: true,
-          user: { select: { role: true } },
+          // name + email also feed the decision notification below.
+          user: { select: { role: true, name: true, email: true } },
         },
       },
-      leaveType: { select: { defaultAllocation: true } },
+      // name also feeds the decision notification below.
+      leaveType: { select: { defaultAllocation: true, name: true } },
     },
   });
   if (!request) throw new NotFoundError('Leave request not found.');
@@ -329,6 +379,22 @@ export async function decideLeaveRequest(
     where: { id },
     select: approvalSelect,
   });
+
+  // Notify the employee of the outcome. Fire-and-forget — the decision is
+  // already committed, so a mail failure must not turn a successful approval
+  // into an error response.
+  void sendLeaveDecisionEmail({
+    to: request.employee.user.email,
+    employeeName: request.employee.user.name,
+    decision: input.decision,
+    leaveTypeName: request.leaveType.name,
+    startDate: request.startDate,
+    endDate: request.endDate,
+    note: input.note ?? null,
+  }).catch((err) => {
+    console.error('[email] leave-decision notification failed:', err);
+  });
+
   return toLeaveApprovalDTO(decided);
 }
 

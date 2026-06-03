@@ -95,6 +95,69 @@ describe('email delivery seam', () => {
     );
   });
 
+  it('fans a leave-submitted email out to multiple admins in dev logs', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const svc = await loadService({ NODE_ENV: 'development' });
+
+    await svc.sendLeaveSubmittedEmail({
+      to: ['admin1@example.com', 'admin2@example.com'],
+      requesterName: 'Grace Hopper',
+      leaveTypeName: 'Annual',
+      startDate: new Date('2026-06-03'),
+      endDate: new Date('2026-06-05'),
+      workingDays: 3,
+    });
+
+    expect(sendMock).not.toHaveBeenCalled();
+    // Both recipients appear on the single dev log line.
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('admin1@example.com, admin2@example.com'),
+    );
+  });
+
+  it('sends a leave-decision email through Resend in production', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const svc = await loadService({
+      NODE_ENV: 'production',
+      RESEND_API_KEY: 're_test_key',
+    });
+
+    await svc.sendLeaveDecisionEmail({
+      to: 'grace@example.com',
+      employeeName: 'Grace Hopper',
+      decision: 'approved',
+      leaveTypeName: 'Annual',
+      startDate: new Date('2026-06-03'),
+      endDate: new Date('2026-06-03'),
+      note: 'Enjoy',
+    });
+
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const arg = sendMock.mock.calls[0][0] as { to: string; html: string };
+    expect(arg.to).toBe('grace@example.com');
+    expect(arg.html).toContain('approved');
+  });
+
+  it('passes an array recipient straight through to Resend', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const svc = await loadService({
+      NODE_ENV: 'production',
+      RESEND_API_KEY: 're_test_key',
+    });
+
+    await svc.sendLeaveSubmittedEmail({
+      to: ['admin1@example.com', 'admin2@example.com'],
+      requesterName: 'Grace Hopper',
+      leaveTypeName: 'Annual',
+      startDate: new Date('2026-06-03'),
+      endDate: new Date('2026-06-05'),
+      workingDays: 3,
+    });
+
+    const arg = sendMock.mock.calls[0][0] as { to: string[] };
+    expect(arg.to).toEqual(['admin1@example.com', 'admin2@example.com']);
+  });
+
   it('never throws when Resend rejects the message', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     sendMock.mockResolvedValue({ data: null, error: { message: 'rate limited' } });

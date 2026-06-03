@@ -30,3 +30,27 @@ export function countWorkingDays(start: Date, end: Date): number {
   }
   return count;
 }
+
+// Fixed UTC formatter so a DATE-only column renders the same regardless of the
+// server's local timezone (e.g. "3 Jun 2026"). Reused by the email templates.
+const dayFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A single date as a short display string, e.g. "3 Jun 2026". */
+export function formatLeaveDate(d: Date): string {
+  return dayFormatter.format(d);
+}
+
+/**
+ * Human-readable inclusive range for email/display: "3 Jun 2026" for a single
+ * day, "3 Jun 2026 – 7 Jun 2026" otherwise. Pure — no DB, no locale surprises.
+ */
+export function formatDateRange(start: Date, end: Date): string {
+  const from = formatLeaveDate(start);
+  const to = formatLeaveDate(end);
+  return from === to ? from : `${from} – ${to}`;
+}

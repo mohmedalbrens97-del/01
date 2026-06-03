@@ -49,6 +49,14 @@ const envSchema = z.object({
   // sender so dev/test work without a verified domain; set a branded address in
   // production once a domain is verified.
   EMAIL_FROM: z.string().min(1).default('HR Portal <onboarding@resend.dev>'),
+
+  // Cron expression for the pending-approval reminder job (node-cron). Defaults
+  // to 09:00 every day. The job is only scheduled outside the test env.
+  REMINDER_CRON: z.string().min(1).default('0 9 * * *'),
+
+  // Only requests that have been pending at least this many hours are included
+  // in a reminder, so a just-submitted request isn't nagged on the next run.
+  REMINDER_AFTER_HOURS: z.coerce.number().nonnegative().default(24),
 });
 
 const parsed = envSchema

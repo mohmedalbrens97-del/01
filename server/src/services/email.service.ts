@@ -11,6 +11,13 @@ import { Resend } from 'resend';
 import { env } from '../config/env.js';
 import { WelcomeEmail } from '../emails/WelcomeEmail.js';
 import { ResetPasswordEmail } from '../emails/ResetPasswordEmail.js';
+import { LeaveSubmittedEmail } from '../emails/LeaveSubmittedEmail.js';
+import { LeaveDecisionEmail } from '../emails/LeaveDecisionEmail.js';
+import {
+  ApprovalReminderEmail,
+  type ApprovalReminderItem,
+} from '../emails/ApprovalReminderEmail.js';
+import { formatDateRange } from '../lib/leave-dates.js';
 
 // Lazily constructed so importing this module never requires a key (tests, dev,
 // and the production guard in config/env.ts all stay happy). Cached after first
@@ -23,7 +30,8 @@ function getResend(): Resend | null {
 }
 
 interface DeliverParams {
-  to: string;
+  // A single recipient or several (the leave-submitted/reminder admin fan-out).
+  to: string | string[];
   subject: string;
   react: ReactElement;
 }
@@ -32,6 +40,8 @@ interface DeliverParams {
 // the rendered email is logged. Any failure is swallowed (logged) so callers can
 // fire-and-forget without a try/catch at every site.
 async function deliver({ to, subject, react }: DeliverParams): Promise<void> {
+  // Flatten the one-or-many recipient to a string for every log line.
+  const recipients = Array.isArray(to) ? to.join(', ') : to;
   try {
     const html = await render(react);
     const resend = getResend();
@@ -44,16 +54,16 @@ async function deliver({ to, subject, react }: DeliverParams): Promise<void> {
         html,
       });
       if (error) {
-        console.error(`[email] Resend rejected message to ${to}:`, error);
+        console.error(`[email] Resend rejected message to ${recipients}:`, error);
       }
       return;
     }
 
     // Dev/test: no external send. Log enough to act on locally.
-    console.log(`[DEV email] → ${to} · ${subject}`);
+    console.log(`[DEV email] → ${recipients} · ${subject}`);
   } catch (err) {
     // Never let a mail failure bubble into the request path.
-    console.error(`[email] Failed to send "${subject}" to ${to}:`, err);
+    console.error(`[email] Failed to send "${subject}" to ${recipients}:`, err);
   }
 }
 
@@ -102,5 +112,84 @@ export async function sendPasswordResetEmail(
     to: params.email,
     subject: 'Reset your HR Portal password',
     react: ResetPasswordEmail({ url: params.url }),
+  });
+}
+
+interface LeaveSubmittedEmailParams {
+  // One manager, or several admins (the approval-authority fan-out).
+  to: string | string[];
+  requesterName: string;
+  leaveTypeName: string;
+  startDate: Date;
+  endDate: Date;
+  workingDays: number;
+}
+
+// Sent when an employee files a request: notifies whoever may decide it (their
+// manager, or admins) that a request is waiting in their approval queue.
+export async function sendLeaveSubmittedEmail(
+  params: LeaveSubmittedEmailParams,
+): Promise<void> {
+  await deliver({
+    to: params.to,
+    subject: `Leave request from ${params.requesterName}`,
+    react: LeaveSubmittedEmail({
+      requesterName: params.requesterName,
+      leaveTypeName: params.leaveTypeName,
+      dateRange: formatDateRange(params.startDate, params.endDate),
+      workingDays: params.workingDays,
+    }),
+  });
+}
+
+interface LeaveDecisionEmailParams {
+  to: string;
+  employeeName: string;
+  decision: 'approved' | 'rejected';
+  leaveTypeName: string;
+  startDate: Date;
+  endDate: Date;
+  note?: string | null;
+}
+
+// Sent to the employee when a manager/admin approves or rejects their request.
+export async function sendLeaveDecisionEmail(
+  params: LeaveDecisionEmailParams,
+): Promise<void> {
+  await deliver({
+    to: params.to,
+    subject: `Your leave request was ${params.decision}`,
+    react: LeaveDecisionEmail({
+      employeeName: params.employeeName,
+      decision: params.decision,
+      leaveTypeName: params.leaveTypeName,
+      dateRange: formatDateRange(params.startDate, params.endDate),
+      note: params.note,
+    }),
+  });
+}
+
+interface ApprovalReminderEmailParams {
+  to: string;
+  recipientName: string;
+  pendingCount: number;
+  items: ApprovalReminderItem[];
+}
+
+// Sent on a schedule to a manager/admin who still has pending requests in their
+// approval queue — a nudge to act on them.
+export async function sendApprovalReminderEmail(
+  params: ApprovalReminderEmailParams,
+): Promise<void> {
+  await deliver({
+    to: params.to,
+    subject: `${params.pendingCount} leave ${
+      params.pendingCount === 1 ? 'request' : 'requests'
+    } awaiting your decision`,
+    react: ApprovalReminderEmail({
+      recipientName: params.recipientName,
+      pendingCount: params.pendingCount,
+      items: params.items,
+    }),
   });
 }
