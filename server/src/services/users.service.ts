@@ -67,8 +67,9 @@ export async function createUser(input: CreateUserInput): Promise<CreatedUser> {
     throw err;
   }
 
-  // Deliver the temp password (dev console now; Resend in Phase 4).
-  sendWelcomeEmail({ email: user.email, name: user.name, tempPassword });
+  // Deliver the temp password. Fire-and-forget: the send is best-effort and
+  // never throws, and we don't want mail latency on the create-user response.
+  void sendWelcomeEmail({ email: user.email, name: user.name, tempPassword });
 
   // Return the temp password to the creating admin: email delivery isn't wired
   // until Phase 4, so the admin needs it to hand off to the new hire. Safe to

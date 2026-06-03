@@ -50,13 +50,11 @@ export const auth = betterAuth({
     // can't ride along past the password change.
     revokeSessionsOnPasswordReset: true,
 
-    // Phase 4 swaps the console log for a real Resend send; routing through the
-    // email service keeps welcome + reset mail behind one delivery seam. `async`
-    // matches Better Auth's Promise-returning signature (Phase 4 will `await`
-    // the real send here).
-    // eslint-disable-next-line @typescript-eslint/require-await
+    // Routing through the email service keeps welcome + reset mail behind one
+    // delivery seam (Resend in production, console in dev). The send is
+    // best-effort and never throws, so awaiting it can't fail the reset flow.
     sendResetPassword: async ({ user, url }) => {
-      sendPasswordResetEmail({ email: user.email, url });
+      await sendPasswordResetEmail({ email: user.email, url });
     },
 
     // Resetting a password is a deliberate password set, so it satisfies the

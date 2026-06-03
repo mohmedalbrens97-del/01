@@ -39,9 +39,32 @@ const envSchema = z.object({
 
   // Set to 'true' by the Playwright e2e harness to turn off the rate limiter.
   DISABLE_RATE_LIMIT: z.string().optional(),
+
+  // Resend API key. Optional in dev/test — the email service only sends through
+  // Resend in production; everywhere else it logs to the console (so no key is
+  // needed locally). The superRefine below makes it required in production.
+  RESEND_API_KEY: z.string().optional(),
+
+  // From address for outbound mail. Defaults to Resend's shared onboarding
+  // sender so dev/test work without a verified domain; set a branded address in
+  // production once a domain is verified.
+  EMAIL_FROM: z.string().min(1).default('HR Portal <onboarding@resend.dev>'),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema
+  .superRefine((cfg, ctx) => {
+    // Fail fast in production if the key is missing — better one clear startup
+    // error than silently dropping every email.
+    if (cfg.NODE_ENV === 'production' && !cfg.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_API_KEY'],
+        message:
+          'RESEND_API_KEY is required when NODE_ENV=production — add it to server/.env',
+      });
+    }
+  })
+  .safeParse(process.env);
 if (!parsed.success) {
   // Surface every missing/invalid variable at once with their helpful messages.
   const issues = parsed.error.issues.map((i) => i.message).join('\n  - ');
