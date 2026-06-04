@@ -7,9 +7,11 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        // Teal wash that deepens on hover, matching the tables. Border tinted to
-        // the accent so the card reads as part of the same surface family.
-        "flex flex-col gap-6 rounded-xl border border-teal-500/20 bg-teal-500/10 py-6 text-card-foreground shadow-sm transition-colors hover:bg-teal-500/15",
+        // Calm warm-white surface that lifts off the paper background with a
+        // hairline border + soft shadow. Teal is reserved for accents (nav,
+        // buttons, focus) rather than washing every card. Interactive tiles add
+        // their own hover lift on top of this.
+        "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm",
         className
       )}
       {...props}
@@ -34,7 +36,10 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("leading-none font-semibold", className)}
+      className={cn(
+        "font-display leading-none font-semibold tracking-tight",
+        className
+      )}
       {...props}
     />
   )

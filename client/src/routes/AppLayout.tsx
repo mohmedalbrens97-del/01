@@ -155,7 +155,10 @@ export function AppLayout() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Link to="/" className="font-semibold">
+            <Link
+              to="/"
+              className="font-display text-lg font-semibold tracking-tight"
+            >
               HR Portal
             </Link>
 

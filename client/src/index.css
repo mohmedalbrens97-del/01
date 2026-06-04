@@ -39,30 +39,42 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+  /* Type system. Body is a humanist sans (Public Sans); headings + the brand
+     wordmark use Fraunces, a warm "old-style" variable serif, for an editorial,
+     people-focused feel. Both are self-hosted (see main.tsx). Overriding
+     --font-sans also re-faces Tailwind's default body font. */
+  --font-sans:
+    'Public Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, 'Times New Roman', serif;
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  /* Warm "paper" neutrals: a faint warm hue (~83) at very low chroma replaces
+     the old pure-grey scale, so the whole portal sits on a calm off-white rather
+     than clinical white. Cards (--card) stay a touch cleaner/brighter than the
+     page (--background) so they lift off it. Ink (--foreground) is a warm
+     near-black, not flat #000. The teal accent below is unchanged. */
+  --background: oklch(0.992 0.004 83);
+  --foreground: oklch(0.19 0.008 67);
+  --card: oklch(0.998 0.003 83);
+  --card-foreground: oklch(0.19 0.008 67);
+  --popover: oklch(0.998 0.003 83);
+  --popover-foreground: oklch(0.19 0.008 67);
   /* Brand accent: teal (teal-600). Drives default buttons, links, and the
      active/hover nav chips so one calm, "people-focused" colour carries the HR
      portal. Status colours (approved/rejected) stay green/red, set per badge. */
   --primary: oklch(0.6 0.118 184.704);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.965 0.006 83);
+  --secondary-foreground: oklch(0.24 0.008 67);
+  --muted: oklch(0.965 0.006 83);
+  --muted-foreground: oklch(0.55 0.012 67);
+  --accent: oklch(0.965 0.006 83);
+  --accent-foreground: oklch(0.24 0.008 67);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.91 0.006 80);
+  --input: oklch(0.91 0.006 80);
   /* Focus ring tinted to the teal accent (teal-500). */
   --ring: oklch(0.704 0.14 182.503);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -81,21 +93,23 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  /* Same warm hue (~67) carried into the dark theme so it reads as warm charcoal
+     rather than flat black. (No theme toggle is wired yet — kept in parity.) */
+  --background: oklch(0.165 0.006 67);
+  --foreground: oklch(0.985 0.003 83);
+  --card: oklch(0.215 0.007 67);
+  --card-foreground: oklch(0.985 0.003 83);
+  --popover: oklch(0.215 0.007 67);
+  --popover-foreground: oklch(0.985 0.003 83);
   /* Lighter teal (teal-500) reads better as the accent on the dark surface. */
   --primary: oklch(0.704 0.14 182.503);
   --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.28 0.008 67);
+  --secondary-foreground: oklch(0.985 0.003 83);
+  --muted: oklch(0.28 0.008 67);
+  --muted-foreground: oklch(0.715 0.01 67);
+  --accent: oklch(0.28 0.008 67);
+  --accent-foreground: oklch(0.985 0.003 83);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -121,7 +135,17 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /* Re-face every heading with the editorial serif in one place. The 13 page
+     titles all use `text-2xl font-semibold tracking-tight`, so they pick this up
+     automatically — no per-page edits. Weight is left to each element's own
+     utility (font-semibold/medium) so only the typeface changes here. */
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
   }
 }
 
