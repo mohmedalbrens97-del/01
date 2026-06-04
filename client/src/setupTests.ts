@@ -28,3 +28,50 @@ if (!globalThis.ResizeObserver) {
     disconnect() {}
   };
 }
+
+// jsdom's localStorage isn't fully functional here (e.g. `clear` is missing),
+// and the theme code persists the chosen mode to it. Install a complete
+// in-memory Storage when the real one is absent or incomplete.
+if (
+  typeof window.localStorage === 'undefined' ||
+  typeof window.localStorage.clear !== 'function'
+) {
+  const store = new Map<string, string>();
+  const mock: Storage = {
+    getItem: (key) => (store.has(key) ? store.get(key)! : null),
+    setItem: (key, value) => {
+      store.set(key, String(value));
+    },
+    removeItem: (key) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
+    key: (index) => Array.from(store.keys())[index] ?? null,
+    get length() {
+      return store.size;
+    },
+  };
+  Object.defineProperty(window, 'localStorage', {
+    value: mock,
+    configurable: true,
+  });
+}
+
+// jsdom doesn't implement matchMedia, which the theme code (useTheme /
+// lib/theme) calls to read the OS colour-scheme preference. Default to "light"
+// (matches: false); individual tests can override window.matchMedia as needed.
+if (!window.matchMedia) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList;
+}

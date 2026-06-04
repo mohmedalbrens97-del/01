@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 // Shared pill shape for a top-level nav label: a rounded, teal-tinted border
 // that deepens (more opaque) on hover/open/active so the whole row reads as a
@@ -195,9 +196,13 @@ export function AppLayout() {
             </nav>
           </div>
 
-          {/* Avatar menu: a rounded initials chip + chevron. Opens a panel with
-              the user's name (→ profile) and sign out. */}
-          <DropdownMenu>
+          {/* Right cluster: theme picker + the avatar/account menu. */}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+
+            {/* Avatar menu: a rounded initials chip + chevron. Opens a panel
+                with the user's name (→ profile) and sign out. */}
+            <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Account menu"
               className={cn(
@@ -236,7 +241,8 @@ export function AppLayout() {
                 Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+          </div>
         </div>
       </header>
 

@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HR Portal</title>
+    <!-- Apply the persisted theme before first paint to avoid a flash of the
+         wrong theme. This mirrors the resolve logic in src/lib/theme.ts (an
+         inline script can't import it); that module is the source of truth. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('hr-portal-theme');
+          var dark =
+            stored === 'dark' ||
+            ((!stored || stored === 'system') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+        } catch (e) {
+          /* localStorage/matchMedia unavailable — stay on the default theme. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
