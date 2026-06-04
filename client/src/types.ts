@@ -318,3 +318,35 @@ export interface PolicyDocument {
   error: string | null;
   createdAt: string;
 }
+
+// ── AI Q&A Bot — chat (Phase 5, Step 2) ─────────────────────────────────────
+
+// Author of a transcript turn — const-object + union (same pattern as Role).
+// Matches the Anthropic message roles, but this is purely client-side display
+// state: the Step 2 endpoint is stateless (one question in, one answer out), so
+// the server never receives the transcript.
+export const ChatRole = {
+  User: 'user',
+  Assistant: 'assistant',
+} as const;
+export type ChatRole = (typeof ChatRole)[keyof typeof ChatRole];
+
+// One turn in the local chat transcript. `isError` flags an assistant turn that
+// stands in for a failed request (rendered as an error bubble), so the user can
+// just ask again without the page losing the conversation.
+export interface ChatMessage {
+  id: string;
+  role: ChatRole;
+  content: string;
+  isError?: boolean;
+}
+
+// Body for POST /api/chat. Mirrors server/src/validation/chat.schema.ts.
+export interface AskQuestionInput {
+  question: string;
+}
+
+// Response from POST /api/chat. Step 2 returns text only — no source citations.
+export interface ChatAnswer {
+  answer: string;
+}

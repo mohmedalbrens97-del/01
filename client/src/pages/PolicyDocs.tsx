@@ -76,6 +76,7 @@ export default function PolicyDocs() {
               type="file"
               accept="application/pdf,.pdf"
               aria-invalid={!!vm.fileError}
+              className="bg-white"
               onChange={(e) => vm.selectFile(e.target.files?.[0] ?? null)}
             />
             {vm.fileError && <p className="form-error">{vm.fileError}</p>}

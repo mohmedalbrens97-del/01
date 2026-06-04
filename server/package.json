@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "seed": "tsx scripts/seed-admin.ts",
+    "seed:policy": "tsx scripts/seed-policy-qa.ts",
     "e2e:reset-token": "tsx scripts/e2e-reset-token.ts",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,6 +17,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.100.1",
     "@better-auth/prisma-adapter": "^1.6.11",
     "@prisma/client": "^5.22.0",
     "@react-email/components": "^1.0.12",

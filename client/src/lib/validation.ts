@@ -187,3 +187,11 @@ export const policyPdfFile = z
     (f) => f.size <= POLICY_PDF_MAX_MB * 1024 * 1024,
     `File exceeds the ${POLICY_PDF_MAX_MB} MB limit`,
   );
+
+// The chat question on the AI Q&A page. Mirrors the server's askQuestionSchema
+// (server/src/validation/chat.schema.ts): trimmed, non-empty, capped at 1000.
+export const chatQuestionField = z
+  .string()
+  .trim()
+  .min(1, 'Enter a question')
+  .max(1000, 'Question is too long');

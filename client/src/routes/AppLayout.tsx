@@ -130,6 +130,7 @@ export function AppLayout() {
                   <MenuLink to="/directory">Directory</MenuLink>
                 )}
                 <MenuLink to="/employees/me">My profile</MenuLink>
+                <MenuLink to="/chat">Assistant</MenuLink>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="muted-text">
                   Leave
@@ -172,6 +173,9 @@ export function AppLayout() {
               )}
               <NavLink to="/employees/me" className={navLinkClass}>
                 My profile
+              </NavLink>
+              <NavLink to="/chat" className={navLinkClass}>
+                Assistant
               </NavLink>
               <NavBranch label="Leave">
                 <MenuLink to="/leave/mine">My leave</MenuLink>

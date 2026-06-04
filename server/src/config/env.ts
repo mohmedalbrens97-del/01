@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+// Which LLM backend the Q&A chat generates answers with. 'anthropic' is the
+// product default (Claude); 'gemini' targets Google's free-tier, OpenAI-compatible
+// endpoint and exists so the chat can be exercised locally at zero cost without an
+// Anthropic balance. Flip AI_PROVIDER (and AI_CHAT_MODEL + the matching key) in
+// server/.env to switch — no code change.
+export const AI_PROVIDERS = ['anthropic', 'gemini'] as const;
+
 /**
  * Single validated source of truth for environment configuration.
  *
@@ -65,6 +72,34 @@ const envSchema = z.object({
 
   // Hard cap on an uploaded policy PDF, in megabytes (multer fileSize limit).
   POLICY_MAX_UPLOAD_MB: z.coerce.number().int().positive().default(20),
+
+  // Phase 5 — AI Q&A Bot (RAG chat). Selects the answer-generation backend.
+  // Defaults to Anthropic so production is unchanged; set to 'gemini' to test
+  // against Google's free tier (see AI_PROVIDERS above).
+  AI_PROVIDER: z.enum(AI_PROVIDERS).default('anthropic'),
+
+  // Anthropic (Claude) key for answer generation. Optional in dev/test — the
+  // chat throws a clear error if it's called without a key, so local dev that
+  // never opens the chat stays zero-config. The superRefine below makes it
+  // required in production when AI_PROVIDER=anthropic.
+  ANTHROPIC_API_KEY: z.string().optional(),
+
+  // Google AI Studio (Gemini) key, used only when AI_PROVIDER=gemini. Free to
+  // obtain at https://aistudio.google.com/apikey. Same optional-in-dev contract
+  // as the Anthropic key; required in production when AI_PROVIDER=gemini.
+  GEMINI_API_KEY: z.string().optional(),
+
+  // Generation model for the chat. Defaults to Claude Haiku 4.5 (fast + low
+  // cost for short policy answers); overridable via env without a code change.
+  // When AI_PROVIDER=gemini, set this to a Gemini model, e.g. 'gemini-2.5-flash'.
+  AI_CHAT_MODEL: z.string().min(1).default('claude-haiku-4-5-20251001'),
+
+  // Top-K policy chunks retrieved per question for the RAG context window.
+  AI_RETRIEVAL_TOP_K: z.coerce.number().int().positive().default(5),
+
+  // Upper bound on the answer length (Claude max_tokens). Policy answers are
+  // short; capping it bounds latency and per-call cost.
+  AI_CHAT_MAX_TOKENS: z.coerce.number().int().positive().default(1024),
 });
 
 const parsed = envSchema
@@ -78,6 +113,27 @@ const parsed = envSchema
         message:
           'RESEND_API_KEY is required when NODE_ENV=production — add it to server/.env',
       });
+    }
+    // Same fail-fast contract for the AI key, scoped to the selected provider:
+    // without the right key the Q&A chat can't answer, so a production deploy
+    // must carry it rather than 500 on first use.
+    if (cfg.NODE_ENV === 'production') {
+      if (cfg.AI_PROVIDER === 'anthropic' && !cfg.ANTHROPIC_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ANTHROPIC_API_KEY'],
+          message:
+            'ANTHROPIC_API_KEY is required when NODE_ENV=production and AI_PROVIDER=anthropic — add it to server/.env',
+        });
+      }
+      if (cfg.AI_PROVIDER === 'gemini' && !cfg.GEMINI_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['GEMINI_API_KEY'],
+          message:
+            'GEMINI_API_KEY is required when NODE_ENV=production and AI_PROVIDER=gemini — add it to server/.env',
+        });
+      }
     }
   })
   .safeParse(process.env);

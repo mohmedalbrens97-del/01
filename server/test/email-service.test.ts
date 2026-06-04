@@ -22,7 +22,14 @@ vi.mock('resend', () => ({
   }),
 }));
 
-const MAIL_KEYS = ['NODE_ENV', 'RESEND_API_KEY', 'EMAIL_FROM'] as const;
+const MAIL_KEYS = [
+  'NODE_ENV',
+  'RESEND_API_KEY',
+  'EMAIL_FROM',
+  // Required in production by config/env.ts since the AI Q&A bot landed; the
+  // production cases below set it so the shared env validation passes.
+  'ANTHROPIC_API_KEY',
+] as const;
 const saved: Record<string, string | undefined> = {};
 
 async function loadService(overrides: Record<string, string | undefined>) {
@@ -69,6 +76,7 @@ describe('email delivery seam', () => {
     const svc = await loadService({
       NODE_ENV: 'production',
       RESEND_API_KEY: 're_test_key',
+      ANTHROPIC_API_KEY: 'sk-test',
     });
 
     await svc.sendPasswordResetEmail({
@@ -120,6 +128,7 @@ describe('email delivery seam', () => {
     const svc = await loadService({
       NODE_ENV: 'production',
       RESEND_API_KEY: 're_test_key',
+      ANTHROPIC_API_KEY: 'sk-test',
     });
 
     await svc.sendLeaveDecisionEmail({
@@ -143,6 +152,7 @@ describe('email delivery seam', () => {
     const svc = await loadService({
       NODE_ENV: 'production',
       RESEND_API_KEY: 're_test_key',
+      ANTHROPIC_API_KEY: 'sk-test',
     });
 
     await svc.sendLeaveSubmittedEmail({
@@ -164,6 +174,7 @@ describe('email delivery seam', () => {
     const svc = await loadService({
       NODE_ENV: 'production',
       RESEND_API_KEY: 're_test_key',
+      ANTHROPIC_API_KEY: 'sk-test',
     });
 
     await expect(

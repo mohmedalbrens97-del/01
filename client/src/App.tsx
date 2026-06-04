@@ -14,6 +14,7 @@ import EmployeeProfile from '@/pages/EmployeeProfile';
 import EditEmployee from '@/pages/EditEmployee';
 import LeaveTypesConfig from '@/pages/LeaveTypesConfig';
 import PolicyDocs from '@/pages/PolicyDocs';
+import Chat from '@/pages/Chat';
 import SubmitLeave from '@/pages/SubmitLeave';
 import MyLeave from '@/pages/MyLeave';
 import ApprovalQueue from '@/pages/ApprovalQueue';
@@ -44,6 +45,10 @@ export default function App() {
           </Route>
           <Route path="/employees/:id" element={<EmployeeProfile />} />
           <Route path="/employees/:id/edit" element={<EditEmployee />} />
+
+          {/* AI Q&A Bot — chat is open to every authenticated user (auth-only on
+              the server). Policy-doc upload below stays Admin-only. */}
+          <Route path="/chat" element={<Chat />} />
 
           {/* Leave Management — self-service (all roles). */}
           <Route path="/leave/submit" element={<SubmitLeave />} />
