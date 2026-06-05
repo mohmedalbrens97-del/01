@@ -35,6 +35,26 @@ enum ContractType {
   intern
 }
 
+// Phase 2 — Employee lifecycle. An employee is never hard-deleted (their leave
+// history, balances and approval audit trail must survive); instead the record
+// is soft-deleted by flipping `status` to `terminated`, the same soft-disable
+// idea used for LeaveType.isActive. "Former employees" is then a filtered view.
+enum EmploymentStatus {
+  active
+  terminated
+}
+
+// Standard HR reason categories captured when offboarding an employee, so the
+// reason is reportable rather than free text only (a note is captured alongside).
+enum TerminationType {
+  resignation
+  dismissal
+  end_of_contract
+  retirement
+  redundancy
+  other
+}
+
 model User {
   id            String   @id @default(cuid())
   name          String
@@ -52,6 +72,12 @@ model User {
 
   // HR Portal: force password change on first login / after admin reset
   mustChangePassword Boolean @default(false)
+
+  // Phase 2: auth gate mirrored from Employee.status. Set false when the employee
+  // is offboarded so login is blocked (session.create hook + requireAuth) without
+  // an extra query — it rides along in the session like mustChangePassword.
+  // Server-controlled only (input:false in user-fields.ts).
+  active Boolean @default(true)
 
   sessions Session[]
   accounts Account[]
@@ -159,6 +185,16 @@ model Employee {
   hireDate     DateTime?
   contractType ContractType?
 
+  // Lifecycle (soft delete). Default active; an Admin offboards by setting this
+  // to terminated, which records when/why and blocks login (User.active mirror).
+  status            EmploymentStatus @default(active)
+  terminatedAt      DateTime?
+  terminationType   TerminationType?
+  terminationReason String?
+  // Audit: the admin user who offboarded. A bare id (no Prisma relation) on
+  // purpose — avoids a second User↔Employee relation; users are never hard-deleted.
+  terminatedById    String?
+
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
 
@@ -176,6 +212,7 @@ model Employee {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([status])
   @@map("employees")
 }
 

@@ -8,7 +8,8 @@ import {
   type RowSelectionState,
 } from '@tanstack/react-table';
 import { useDirectory } from '@/hooks/useDirectory';
-import { ROLE_LABELS, type DirectoryEntry } from '@/types';
+import { EmploymentStatus, ROLE_LABELS, type DirectoryEntry } from '@/types';
+import { Button } from '@/components/ui/button';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/api-error';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -94,9 +95,39 @@ export default function Directory() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Directory</h1>
-        <p className="muted-text">Browse and search employees.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Directory</h1>
+          <p className="muted-text">
+            {vm.status === EmploymentStatus.Terminated
+              ? 'Former employees who have been offboarded.'
+              : 'Browse and search employees.'}
+          </p>
+        </div>
+
+        {/* Active / former toggle — admin-only (the former view is server-gated). */}
+        {vm.isAdmin && (
+          <div className="flex gap-2">
+            <Button
+              variant={
+                vm.status === EmploymentStatus.Active ? 'default' : 'outline'
+              }
+              size="sm"
+              onClick={() => vm.setStatus(EmploymentStatus.Active)}
+            >
+              Active
+            </Button>
+            <Button
+              variant={
+                vm.status === EmploymentStatus.Terminated ? 'default' : 'outline'
+              }
+              size="sm"
+              onClick={() => vm.setStatus(EmploymentStatus.Terminated)}
+            >
+              Former
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">

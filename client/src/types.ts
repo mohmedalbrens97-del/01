@@ -75,6 +75,44 @@ export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
   [ContractType.Intern]: 'Intern',
 };
 
+// Employment lifecycle — const-object + union + labels (same pattern as Role).
+// Members mirror the server's EmploymentStatus enum (server/prisma/schema.prisma).
+// `terminated` = soft-deleted / offboarded ("former employee").
+export const EmploymentStatus = {
+  Active: 'active',
+  Terminated: 'terminated',
+} as const;
+export type EmploymentStatus =
+  (typeof EmploymentStatus)[keyof typeof EmploymentStatus];
+
+export const EMPLOYMENT_STATUS_LABELS: Record<EmploymentStatus, string> = {
+  [EmploymentStatus.Active]: 'Active',
+  [EmploymentStatus.Terminated]: 'Former employee',
+};
+
+// Standard HR termination reason categories. Mirrors the server's
+// TerminationType enum (server/prisma/schema.prisma). The note is captured
+// separately (TerminateEmployeeInput.reason).
+export const TerminationType = {
+  Resignation: 'resignation',
+  Dismissal: 'dismissal',
+  EndOfContract: 'end_of_contract',
+  Retirement: 'retirement',
+  Redundancy: 'redundancy',
+  Other: 'other',
+} as const;
+export type TerminationType =
+  (typeof TerminationType)[keyof typeof TerminationType];
+
+export const TERMINATION_TYPE_LABELS: Record<TerminationType, string> = {
+  [TerminationType.Resignation]: 'Resignation',
+  [TerminationType.Dismissal]: 'Dismissal',
+  [TerminationType.EndOfContract]: 'End of contract',
+  [TerminationType.Retirement]: 'Retirement',
+  [TerminationType.Redundancy]: 'Redundancy',
+  [TerminationType.Other]: 'Other',
+};
+
 export interface Department {
   id: string;
   name: string;
@@ -86,6 +124,7 @@ export interface DirectoryEntry {
   name: string;
   role: Role;
   jobTitle: string | null;
+  status: EmploymentStatus;
   department: Department | null;
   photo: string | null;
 }
@@ -93,6 +132,7 @@ export interface DirectoryEntry {
 // Full profile (GET /api/employees/:id). Detail fields are present only when the
 // server permits the viewer to see them; `editableFields` lists the fields the
 // viewer may edit (drives the edit affordances — server still enforces on PATCH).
+// The offboarding fields are present only for admins.
 export interface EmployeeProfile extends DirectoryEntry {
   editableFields: string[];
   email?: string;
@@ -100,6 +140,17 @@ export interface EmployeeProfile extends DirectoryEntry {
   hireDate?: string | null;
   contractType?: ContractType | null;
   manager?: { id: string; name: string } | null;
+  terminatedAt?: string | null;
+  terminationType?: TerminationType | null;
+  terminationReason?: string | null;
+  directReportsCount?: number;
+}
+
+// Body for POST /api/employees/:id/terminate (offboard). A standard reason
+// category is required; the free-text note is optional.
+export interface TerminateEmployeeInput {
+  terminationType: TerminationType;
+  reason?: string;
 }
 
 export interface EmployeeListResponse {
@@ -136,6 +187,9 @@ export type UpdateLeaveTypeInput = Partial<CreateLeaveTypeInput>;
 export interface ListEmployeesParams {
   q?: string;
   departmentId?: string;
+  // Omitted = active (server default). 'terminated' is the admin-only
+  // former-employees view.
+  status?: EmploymentStatus;
   page?: number;
   pageSize?: number;
 }

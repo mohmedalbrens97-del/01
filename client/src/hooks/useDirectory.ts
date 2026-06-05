@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useEmployeeList } from '@/hooks/useEmployees';
 import { useDepartments } from '@/hooks/useDepartments';
-import type { DirectoryEntry } from '@/types';
+import { useSession } from '@/lib/auth-client';
+import { EmploymentStatus, Role, type DirectoryEntry } from '@/types';
 
 const PAGE_SIZE = 20;
 
@@ -13,7 +14,15 @@ export function useDirectory() {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [departmentId, setDepartmentId] = useState('');
+  // Active vs. former-employees view. The terminated view is admin-only — the
+  // server enforces it, and the toggle below is only rendered for admins.
+  const [status, setStatus] = useState<EmploymentStatus>(
+    EmploymentStatus.Active,
+  );
   const [page, setPage] = useState(1);
+
+  const { data: session } = useSession();
+  const isAdmin = session?.user.role === Role.Admin;
 
   // Debounce the search box so we don't fire a request per keystroke.
   useEffect(() => {
@@ -24,9 +33,9 @@ export function useDirectory() {
   // Any new search/filter resets to the first page. Adjust during render (the
   // React-sanctioned "store previous value" pattern) rather than in an effect,
   // so the page snaps back in the same render the filter changes. The newline
-  // delimiter can't appear in the search box or a department id, so the two
-  // fields can't combine into a colliding key.
-  const filterKey = `${q}\n${departmentId}`;
+  // delimiter can't appear in the search box or a department id, so the fields
+  // can't combine into a colliding key.
+  const filterKey = `${q}\n${departmentId}\n${status}`;
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
@@ -37,6 +46,7 @@ export function useDirectory() {
   const { data, isPending, isError, error } = useEmployeeList({
     q: q || undefined,
     departmentId: departmentId || undefined,
+    status,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -50,6 +60,9 @@ export function useDirectory() {
     setSearch,
     departmentId,
     setDepartmentId,
+    status,
+    setStatus,
+    isAdmin,
     departments: departmentsQuery.data ?? [],
     rows,
     isPending,

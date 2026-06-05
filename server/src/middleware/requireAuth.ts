@@ -12,6 +12,18 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       return;
     }
 
+    // Backstop for an offboarded employee: sign-in is already blocked at the
+    // session-create hook and their sessions are revoked on termination, but a
+    // still-cached session must not slip through. `active` rides along in the
+    // session as a server-only user field (user-fields.ts), so no extra query.
+    if (session.user.active === false) {
+      res.status(403).json({
+        error: 'ACCOUNT_DEACTIVATED',
+        message: 'This account has been deactivated.',
+      });
+      return;
+    }
+
     // Attach only what downstream handlers actually need — never the raw
     // session token or other sensitive Better Auth fields.
     req.user = {

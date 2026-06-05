@@ -28,4 +28,13 @@ export const userAdditionalFields = {
     defaultValue: false,
     input: false,
   },
+  // Auth gate mirrored from Employee.status: false once the employee is
+  // offboarded, which blocks sign-in and every authed route. Server-controlled
+  // only (input:false) — a user can never re-enable themselves.
+  active: {
+    type: 'boolean',
+    required: false,
+    defaultValue: true,
+    input: false,
+  },
 } as const;

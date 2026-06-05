@@ -12,6 +12,7 @@ import {
   type EmployeeProfile,
 } from '../lib/employee-dto.js';
 import {
+  ConflictError,
   EmailTakenError,
   ForbiddenError,
   NotFoundError,
@@ -19,6 +20,7 @@ import {
 } from '../http/errors.js';
 import type {
   ListEmployeesQuery,
+  TerminateEmployeeInput,
   UpdateEmployeeInput,
 } from '../validation/employees.schema.js';
 
@@ -31,6 +33,7 @@ export interface Viewer {
 // Selection used for full-profile reads. Includes only what the DTO mappers
 // read — notably no password/banned/session data. `manager.userId` is selected
 // purely to decide the manager-view relationship; the DTO never outputs it.
+// `terminated*` + `_count.reports` feed the admin-only offboarding detail.
 const employeeSelect = {
   id: true,
   userId: true,
@@ -38,17 +41,23 @@ const employeeSelect = {
   jobTitle: true,
   hireDate: true,
   contractType: true,
+  status: true,
+  terminatedAt: true,
+  terminationType: true,
+  terminationReason: true,
   department: { select: { id: true, name: true } },
   manager: {
     select: { id: true, userId: true, user: { select: { name: true } } },
   },
   user: { select: { name: true, email: true, role: true, image: true } },
+  _count: { select: { reports: true } },
 } satisfies Prisma.EmployeeSelect;
 
 // Leaner selection for the directory list (basic fields only).
 const directorySelect = {
   id: true,
   jobTitle: true,
+  status: true,
   department: { select: { id: true, name: true } },
   user: { select: { name: true, role: true, image: true } },
 } satisfies Prisma.EmployeeSelect;
@@ -61,14 +70,20 @@ export interface DirectoryPage {
 }
 
 /** Searchable, filterable, paginated directory. Basic fields only. Browsing the
- *  directory is gated to Admin/Manager at the route (requireRole), so no
- *  per-viewer gating is needed here. */
+ *  directory is gated to Admin/Manager at the route (requireRole). `status`
+ *  defaults to active; the terminated (former-employees) view is Admin-only —
+ *  enforced here so a manager can't request it. */
 export async function listEmployees(
+  viewer: Viewer,
   query: ListEmployeesQuery,
 ): Promise<DirectoryPage> {
-  const { q, departmentId, page, pageSize } = query;
+  const { q, departmentId, status, page, pageSize } = query;
 
-  const where: Prisma.EmployeeWhereInput = {};
+  if (status === 'terminated' && viewer.role !== 'admin') {
+    throw new ForbiddenError('Only an admin may view former employees.');
+  }
+
+  const where: Prisma.EmployeeWhereInput = { status };
   if (departmentId) where.departmentId = departmentId;
   if (q) {
     where.OR = [
@@ -128,7 +143,11 @@ export async function getEmployee(
     ...editableEmployeeFields({ role: viewer.role, isSelf }),
   ];
 
-  return toEmployeeProfile(target, includeDetail, editableFields);
+  // Admins additionally see offboarding detail (status/reason/date) and the
+  // direct-reports count that drives the reassignment warning.
+  const includeAdmin = viewer.role === 'admin';
+
+  return toEmployeeProfile(target, includeDetail, editableFields, includeAdmin);
 }
 
 /** Edit a profile with split rights. Self may set basic fields; Admin may set
@@ -237,4 +256,108 @@ export async function updateEmployee(
     select: employeeSelect,
   });
   return toEmployeeProfile(updated!, true, [...allowed]);
+}
+
+// Re-read the record after a lifecycle change and shape it as the admin profile
+// (full detail + offboarding fields). Both callers below are Admin-only.
+async function adminProfile(employeeId: string): Promise<EmployeeProfile> {
+  const row = await prisma.employee.findUnique({
+    where: { id: employeeId },
+    select: employeeSelect,
+  });
+  const editable = [...editableEmployeeFields({ role: 'admin', isSelf: false })];
+  return toEmployeeProfile(row!, true, editable, true);
+}
+
+/**
+ * Offboard (soft-delete) an employee. Admin-only (route-gated; the self-check
+ * here is defence-in-depth). The row is kept — its leave history, balances and
+ * approval audit trail must survive — and flagged `terminated` with the reason
+ * and the acting admin. In one transaction we also flip the User.active mirror
+ * (blocks future logins) and revoke every live session (immediate lockout).
+ * Direct reports keep their managerId: the admin reassigns them separately, so
+ * we surface the count rather than block.
+ */
+export async function terminateEmployee(
+  viewer: Viewer,
+  idParam: string,
+  input: TerminateEmployeeInput,
+): Promise<EmployeeProfile> {
+  const target = await findEmployee(idParam, viewer.userId, {
+    id: true,
+    userId: true,
+    status: true,
+  });
+  if (!target) throw new NotFoundError('Employee not found.');
+
+  // Nobody offboards their own account (mirrors "no one decides their own
+  // leave request"). Belt-and-braces behind the admin route guard.
+  if (target.userId === viewer.userId) {
+    throw new ForbiddenError('You cannot offboard your own account.');
+  }
+  if (target.status === 'terminated') {
+    throw new ConflictError('This employee has already been offboarded.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.employee.update({
+      where: { id: target.id },
+      data: {
+        status: 'terminated',
+        terminatedAt: new Date(),
+        terminationType: input.terminationType,
+        terminationReason: input.reason ?? null,
+        terminatedById: viewer.userId,
+      },
+    });
+    await tx.user.update({
+      where: { id: target.userId },
+      data: { active: false },
+    });
+    // Immediate lockout: drop every session so an already-signed-in former
+    // employee can't keep using the app until expiry.
+    await tx.session.deleteMany({ where: { userId: target.userId } });
+  });
+
+  return adminProfile(target.id);
+}
+
+/**
+ * Reactivate (rehire) a previously offboarded employee. Admin-only. Clears the
+ * termination fields and re-enables login (User.active). Their prior leave
+ * history is intact, having never been deleted.
+ */
+export async function reactivateEmployee(
+  viewer: Viewer,
+  idParam: string,
+): Promise<EmployeeProfile> {
+  const target = await findEmployee(idParam, viewer.userId, {
+    id: true,
+    userId: true,
+    status: true,
+  });
+  if (!target) throw new NotFoundError('Employee not found.');
+
+  if (target.status === 'active') {
+    throw new ConflictError('This employee is already active.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.employee.update({
+      where: { id: target.id },
+      data: {
+        status: 'active',
+        terminatedAt: null,
+        terminationType: null,
+        terminationReason: null,
+        terminatedById: null,
+      },
+    });
+    await tx.user.update({
+      where: { id: target.userId },
+      data: { active: true },
+    });
+  });
+
+  return adminProfile(target.id);
 }

@@ -2,11 +2,14 @@ import type { Request, Response } from 'express';
 import {
   listEmployeesQuerySchema,
   updateEmployeeSchema,
+  terminateEmployeeSchema,
 } from '../validation/employees.schema.js';
 import {
   listEmployees,
   getEmployee,
   updateEmployee,
+  terminateEmployee,
+  reactivateEmployee,
   type Viewer,
 } from '../services/employees.service.js';
 import { z } from 'zod';
@@ -24,14 +27,15 @@ function idParam(req: Request): string {
   return Array.isArray(id) ? id[0] : id;
 }
 
-// GET /api/employees — directory list (search/filter/paginate).
+// GET /api/employees — directory list (search/filter/paginate). Viewer is passed
+// through so the service can gate the terminated (former-employees) view to admins.
 export async function listEmployeesHandler(req: Request, res: Response) {
   const parsed = listEmployeesQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
   }
 
-  res.json(await listEmployees(parsed.data));
+  res.json(await listEmployees(viewerOf(req), parsed.data));
 }
 
 // GET /api/employees/:id — single profile (:id may be "me").
@@ -47,4 +51,20 @@ export async function updateEmployeeHandler(req: Request, res: Response) {
   }
 
   res.json(await updateEmployee(viewerOf(req), idParam(req), parsed.data));
+}
+
+// POST /api/employees/:id/terminate — offboard (soft-delete). Admin-only at the
+// route; the service also blocks self-offboarding.
+export async function terminateEmployeeHandler(req: Request, res: Response) {
+  const parsed = terminateEmployeeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
+  }
+
+  res.json(await terminateEmployee(viewerOf(req), idParam(req), parsed.data));
+}
+
+// POST /api/employees/:id/reactivate — rehire a former employee. Admin-only.
+export async function reactivateEmployeeHandler(req: Request, res: Response) {
+  res.json(await reactivateEmployee(viewerOf(req), idParam(req)));
 }

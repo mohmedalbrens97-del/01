@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ContractType, Role } from '@/types';
+import { ContractType, Role, TerminationType } from '@/types';
 
 // Shared Zod field fragments for the auth/admin forms. Each page composes these
 // into its own schema (with page-specific cross-field `.refine`s). Messages are
@@ -113,6 +113,23 @@ export const contractTypeField = z.enum([
   ContractType.Contract,
   ContractType.Intern,
 ]);
+
+// Offboard form (EmployeeProfile). Termination reason category, derived from the
+// TerminationType const-object; mirrors server/src/validation/employees.schema.ts.
+export const terminationTypeField = z.enum([
+  TerminationType.Resignation,
+  TerminationType.Dismissal,
+  TerminationType.EndOfContract,
+  TerminationType.Retirement,
+  TerminationType.Redundancy,
+  TerminationType.Other,
+]);
+
+// Optional free-text note paired with the category, capped to match the server.
+export const terminationReasonField = z
+  .string()
+  .trim()
+  .max(500, 'Reason is too long');
 
 // ── Leave Management (Phase 3) ────────────────────────────────────────────
 // Fragments for the Leave Types config form, mirroring server/src/validation/

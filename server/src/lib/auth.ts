@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { env } from '../config/env.js';
 import { prisma } from './prisma.js';
@@ -80,6 +81,30 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24, // refresh cookie if older than 1 day
+  },
+
+  // Block sign-in for an offboarded employee. A session is created on every
+  // successful login, so denying creation here stops a terminated user from
+  // logging back in after their existing sessions are revoked. requireAuth
+  // re-checks `active` as a backstop; this hook fails the login attempt itself
+  // with a clear message rather than letting it succeed then 403 everywhere.
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { active: true },
+          });
+          if (user && !user.active) {
+            throw new APIError('FORBIDDEN', {
+              code: 'ACCOUNT_DEACTIVATED',
+              message: 'This account has been deactivated.',
+            });
+          }
+        },
+      },
+    },
   },
 
   // Brute-force protection on login: cap sign-in attempts per client IP.

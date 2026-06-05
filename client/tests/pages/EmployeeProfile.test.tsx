@@ -6,6 +6,8 @@ import EmployeeProfile from '@/pages/EmployeeProfile';
 import type { EmployeeProfile as Profile } from '@/types';
 
 vi.mock('@/hooks/useEmployees', () => ({ useEmployee: vi.fn() }));
+// The profile hook reads the session to gate the admin offboard/reactivate UI.
+vi.mock('@/lib/auth-client', () => ({ useSession: () => ({ data: undefined }) }));
 import { useEmployee } from '@/hooks/useEmployees';
 
 const mockEmployee = vi.mocked(useEmployee);
@@ -16,6 +18,7 @@ function profileResult(profile: Partial<Profile>) {
     name: 'Ada Lovelace',
     role: 'employee',
     jobTitle: 'Engineer',
+    status: 'active',
     department: { id: 'd1', name: 'Engineering' },
     photo: null,
     editableFields: [],

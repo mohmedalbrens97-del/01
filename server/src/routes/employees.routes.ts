@@ -5,6 +5,8 @@ import {
   listEmployeesHandler,
   getEmployeeHandler,
   updateEmployeeHandler,
+  terminateEmployeeHandler,
+  reactivateEmployeeHandler,
 } from '../controllers/employees.controller.js';
 
 export const employeesRouter = Router();
@@ -16,3 +18,8 @@ export const employeesRouter = Router();
 employeesRouter.get('/', requireAuth, requireRole('admin', 'manager'), listEmployeesHandler);
 employeesRouter.get('/:id', requireAuth, getEmployeeHandler);
 employeesRouter.patch('/:id', requireAuth, updateEmployeeHandler);
+
+// Offboard / rehire — Admin-only (soft-delete + reactivate). The service
+// re-checks (no self-offboard, idempotent state) beyond this route guard.
+employeesRouter.post('/:id/terminate', requireAuth, requireRole('admin'), terminateEmployeeHandler);
+employeesRouter.post('/:id/reactivate', requireAuth, requireRole('admin'), reactivateEmployeeHandler);

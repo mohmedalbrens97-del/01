@@ -1,10 +1,17 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useEmployeeProfile } from '@/hooks/useEmployeeProfile';
-import { CONTRACT_TYPE_LABELS, ROLE_LABELS } from '@/types';
+import {
+  CONTRACT_TYPE_LABELS,
+  ROLE_LABELS,
+  TERMINATION_TYPE_LABELS,
+} from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EmploymentStatusBadge } from '@/components/StatusBadge';
+import { OffboardDialog } from '@/components/employee/OffboardDialog';
+import { ReactivateButton } from '@/components/employee/ReactivateButton';
 
 // One labeled detail row; renders nothing when there's no value.
 function DetailRow({
@@ -84,9 +91,12 @@ export default function EmployeeProfile() {
             </span>
           )}
           <div className="flex-1">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {profile.name}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {profile.name}
+              </h1>
+              <EmploymentStatusBadge status={profile.status} />
+            </div>
             <p className="muted-text">
               {profile.jobTitle ?? 'No job title'} · {ROLE_LABELS[profile.role]}
             </p>
@@ -100,6 +110,14 @@ export default function EmployeeProfile() {
                 <Link to={vm.editHref}>Edit</Link>
               </Button>
             )}
+            {vm.canOffboard && (
+              <OffboardDialog
+                id={vm.id}
+                employeeName={profile.name}
+                directReportsCount={profile.directReportsCount}
+              />
+            )}
+            {vm.canReactivate && <ReactivateButton id={vm.id} />}
           </div>
         </CardHeader>
 
@@ -115,6 +133,18 @@ export default function EmployeeProfile() {
                 : null}
             </DetailRow>
             <DetailRow label="Manager">{profile.manager?.name}</DetailRow>
+            {/* Offboarding detail — only present for admins (server-gated). */}
+            <DetailRow label="Offboarded">
+              {profile.terminatedAt
+                ? new Date(profile.terminatedAt).toLocaleDateString()
+                : null}
+            </DetailRow>
+            <DetailRow label="Reason">
+              {profile.terminationType
+                ? TERMINATION_TYPE_LABELS[profile.terminationType]
+                : null}
+            </DetailRow>
+            <DetailRow label="Note">{profile.terminationReason}</DetailRow>
           </dl>
         </CardContent>
       </Card>

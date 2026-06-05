@@ -3,6 +3,7 @@ import type {
   EmployeeListResponse,
   EmployeeProfile,
   ListEmployeesParams,
+  TerminateEmployeeInput,
   UpdateEmployeeInput,
 } from '@/types';
 
@@ -28,5 +29,26 @@ export async function updateEmployee(
   body: UpdateEmployeeInput,
 ): Promise<EmployeeProfile> {
   const res = await api.patch<EmployeeProfile>(`/api/employees/${id}`, body);
+  return res.data;
+}
+
+// Offboard (soft-delete) an employee. Admin-only on the server; returns the
+// updated profile (now terminated).
+export async function terminateEmployee(
+  id: string,
+  body: TerminateEmployeeInput,
+): Promise<EmployeeProfile> {
+  const res = await api.post<EmployeeProfile>(
+    `/api/employees/${id}/terminate`,
+    body,
+  );
+  return res.data;
+}
+
+// Reactivate (rehire) a former employee. Admin-only; returns the updated profile.
+export async function reactivateEmployee(id: string): Promise<EmployeeProfile> {
+  const res = await api.post<EmployeeProfile>(
+    `/api/employees/${id}/reactivate`,
+  );
   return res.data;
 }

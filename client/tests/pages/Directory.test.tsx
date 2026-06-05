@@ -8,6 +8,8 @@ import type { EmployeeListResponse } from '@/types';
 
 vi.mock('@/hooks/useEmployees', () => ({ useEmployeeList: vi.fn() }));
 vi.mock('@/hooks/useDepartments', () => ({ useDepartments: vi.fn() }));
+// The directory hook reads the session to gate the admin-only "Former" toggle.
+vi.mock('@/lib/auth-client', () => ({ useSession: () => ({ data: undefined }) }));
 import { useEmployeeList } from '@/hooks/useEmployees';
 import { useDepartments } from '@/hooks/useDepartments';
 
@@ -21,6 +23,7 @@ const page: EmployeeListResponse = {
       name: 'Ada Lovelace',
       role: 'employee',
       jobTitle: 'Engineer',
+      status: 'active',
       department: { id: 'd1', name: 'Engineering' },
       photo: null,
     },

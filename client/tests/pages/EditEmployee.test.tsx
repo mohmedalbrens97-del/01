@@ -31,6 +31,7 @@ function profileResult(profile: Partial<Profile>) {
     name: 'Ada Lovelace',
     role: 'employee',
     jobTitle: 'Engineer',
+    status: 'active',
     department: null,
     photo: null,
     editableFields: [],

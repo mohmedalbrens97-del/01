@@ -14,6 +14,10 @@ const row = {
   jobTitle: 'Engineer',
   hireDate: new Date('2024-03-15T00:00:00.000Z'),
   contractType: 'full_time',
+  status: 'terminated',
+  terminatedAt: new Date('2025-01-10T09:00:00.000Z'),
+  terminationType: 'resignation',
+  terminationReason: 'Moving on.',
   department: { id: 'dep_1', name: 'Engineering' },
   manager: { id: 'emp_2', userId: 'usr_2', user: { name: 'Boss Person' } },
   user: {
@@ -28,6 +32,7 @@ const row = {
     mustChangePassword: true,
     emailVerified: false,
   },
+  _count: { reports: 3 },
 } as unknown as EmployeeRow;
 
 const SENSITIVE_KEYS = [
@@ -43,13 +48,14 @@ describe('toDirectoryEntry', () => {
   it('exposes only basic fields', () => {
     const entry = toDirectoryEntry(row);
     expect(Object.keys(entry).sort()).toEqual(
-      ['department', 'id', 'jobTitle', 'name', 'photo', 'role'].sort(),
+      ['department', 'id', 'jobTitle', 'name', 'photo', 'role', 'status'].sort(),
     );
     expect(entry).toMatchObject({
       id: 'emp_1',
       name: 'Ada Lovelace',
       role: 'employee',
       jobTitle: 'Engineer',
+      status: 'terminated',
       photo: 'https://cdn.example.com/ada.png',
     });
   });
@@ -98,5 +104,25 @@ describe('toEmployeeProfile', () => {
     for (const key of SENSITIVE_KEYS) {
       expect(keys).not.toContain(key);
     }
+  });
+
+  it('hides offboarding detail from non-admin viewers', () => {
+    const keys = Object.keys(toEmployeeProfile(row, true, []));
+    for (const key of [
+      'terminatedAt',
+      'terminationType',
+      'terminationReason',
+      'directReportsCount',
+    ]) {
+      expect(keys).not.toContain(key);
+    }
+  });
+
+  it('adds offboarding detail + reports count for an admin viewer', () => {
+    const profile = toEmployeeProfile(row, true, [], true);
+    expect(profile.terminatedAt).toBe('2025-01-10T09:00:00.000Z');
+    expect(profile.terminationType).toBe('resignation');
+    expect(profile.terminationReason).toBe('Moving on.');
+    expect(profile.directReportsCount).toBe(3);
   });
 });
